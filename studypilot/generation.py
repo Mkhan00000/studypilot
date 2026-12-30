@@ -12,6 +12,7 @@ import re
 from collections.abc import Callable
 from typing import TypeVar
 
+from . import prompts
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
 from .llm import LLM, chat_json
@@ -128,20 +129,22 @@ def source_chunk(source, sample: list[Chunk]) -> Chunk:
     return sample[int(match.group()) - 1]
 
 
-def required_text(raw: dict, key: str, chunk: Chunk | None = None) -> str:
+def required_text(raw: dict, key: str, material: str = "") -> str:
     """A non-empty string, with leaked source names such as [S1] tidied away.
 
-    The student never sees source numbers, so "as S1 says" would only confuse them. A bare
-    "S1" is left alone when the lecture itself uses that term.
+    The student never sees source numbers, so "as S1 says" would only confuse them.
+    `material` is the text the model was given. When it has its own "S1", only the square
+    brackets of a real source label are removed.
     """
     value = raw[key]
     if not isinstance(value, str | int | float):
         raise ValueError(f'"{key}" must be text')
-    text = re.sub(r"\s*[\[(【]\s*S\d+(?:\s*,\s*S\d+)*\s*[\])】]", "", str(value))
-    if chunk is not None and not re.search(r"\bS\d+\b", chunk.text):
+    text = re.sub(r"\s*[\[【]\s*S\d+(?:\s*,\s*S\d+)*\s*[\]】]", "", str(value))
+    if not prompts.uses_label_names(material):
+        text = re.sub(r"\s*\(\s*S\d+(?:\s*,\s*S\d+)*\s*\)", "", text)
         text = re.sub(r"(^|[.!?]\s+)(?:[Tt]he\s+)?(?:[Ss]ource\s+)?S\d{1,2}\b", r"\1The lecture", text)
         text = re.sub(r"\b(?:the\s+)?(?:source\s+)?S\d{1,2}\b", "the lecture", text)
-    text = text.strip()
+    text = prompts.restore_label_names(text).strip()
     if not text:
         raise ValueError(f'"{key}" is empty')
     return text

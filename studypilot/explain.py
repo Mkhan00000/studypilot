@@ -35,22 +35,27 @@ def explain(llm: LLM, topic_or_text: str, retriever: Retriever | None = None) ->
     hits = retriever.search(text[:600], top_k=3) if retriever else []
     chunks = [hit.chunk for hit in hits if hit.score >= RELATED_SIMILARITY]
 
+    material = "\n".join([text, *(chunk.text for chunk in chunks)])
+
+    def field(data: dict, key: str) -> str:
+        return required_text(data, key, material)
+
     def parse(data: dict) -> Explanation:
         checks = [
-            (required_text(item, "question"), required_text(item, "answer"))
+            (field(item, "question"), field(item, "answer"))
             for item in data["check_questions"]
         ]
         if len(checks) < CHECK_QUESTIONS:
             raise ValueError(f'"check_questions" needs exactly {CHECK_QUESTIONS} items')
         steps = data["example_steps"]
         steps = [steps] if isinstance(steps, str) else steps
-        steps = [_STEP_NUMBER.sub("", required_text({"step": step}, "step")) for step in steps]
+        steps = [_STEP_NUMBER.sub("", field({"step": step}, "step")) for step in steps]
         if not steps:
             raise ValueError('"example_steps" is empty')
         return Explanation(
-            title=required_text(data, "title"),
-            explanation=required_text(data, "explanation"),
-            analogy=required_text(data, "analogy"),
+            title=field(data, "title"),
+            explanation=field(data, "explanation"),
+            analogy=field(data, "analogy"),
             example_steps=steps,
             check_questions=checks[:CHECK_QUESTIONS],
             related=passages(chunks),

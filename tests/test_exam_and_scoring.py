@@ -263,3 +263,10 @@ def test_topic_rows_keep_page_and_topic():
 
 def test_question_survives_saving():
     assert Question(**MCQ.to_dict()) == MCQ
+
+
+def test_names_like_s3_in_the_lecture_stay_in_questions():
+    chunks = [Chunk("d-1", "d", 1, "", "Simple Storage Service (S3) keeps files.")]
+    llm = FakeLLM({"questions": [raw_mcq(1, question="What does Simple Storage Service (S_3) keep [S1]?")]})
+    question = generate_exam(llm, chunks, topic_of, mcq_count=1, short_count=0, difficulty="easy")[0]
+    assert question.question == "What does Simple Storage Service (S3) keep?"

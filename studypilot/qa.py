@@ -22,10 +22,10 @@ MAX_QUESTION_CHARS = 2000
 CITATION_MARK = re.compile(r"⟦(\d+)⟧")
 
 # Accepts [S1], [S1, S3], (S2) and the 【S1】 style that some models prefer.
-_MODEL_CITATION = re.compile(
-    r"\s*[\[(【]\s*(?:sources?\s*)?(S\s?\d+(?:\s*(?:[,;&]|and)+\s*S?\s?\d+)*)[^\])】\n]{0,15}[\])】]",
-    re.IGNORECASE,
-)
+_LABELS = r"\s*(?:sources?\s*)?(S\s?\d+(?:\s*(?:[,;&]|and)+\s*S?\s?\d+)*)"
+_CITATION = re.compile(rf"\s*[\[(【]{_LABELS}[^\])】\n]{{0,15}}[\])】]", re.IGNORECASE)
+# Round brackets are ambiguous when the lecture has its own S1: "Simple Storage Service (S3)".
+_STRICT_CITATION = re.compile(rf"\s*[\[【]{_LABELS}[^\]】\n]{{0,15}}[\]】]", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def answer_question(
 
     messages = [{"role": "user", "content": prompts.qa_request(search_question, chunks)}]
     reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
-    if not is_not_found(reply) and not _cited_numbers(reply, len(chunks)):
+    if not is_not_found(reply) and not _cited_numbers(reply, chunks):
         messages += [
             {"role": "assistant", "content": reply},
             {"role": "user", "content": prompts.QA_CITATION_REMINDER},
@@ -70,7 +70,7 @@ def answer_question(
         reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
 
     # An answer that still cites nothing cannot be checked, so it is not shown.
-    if is_not_found(reply) or not _cited_numbers(reply, len(chunks)):
+    if is_not_found(reply) or not _cited_numbers(reply, chunks):
         return Answer(question, "", found=False, closest=passages(chunks[:3]))
     text, citations = resolve_citations(reply, chunks)
     return Answer(question, text, found=True, citations=citations)
@@ -119,7 +119,7 @@ def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citati
                 marks.append(mark)
         return (" " + "".join(marks)) if marks else ""
 
-    text = _MODEL_CITATION.sub(replace, reply)
+    text = prompts.restore_label_names(_citation_pattern(chunks).sub(replace, reply))
     text = "\n".join(_tidy_marks(line) for line in text.split("\n"))
     # Small models copy the citation style onto terms such as "L1", giving "[L1]".
     text = re.sub(r"\[([A-Za-z]{1,3}\d{1,2})\](?!\()", r"\1", text)
@@ -157,6 +157,12 @@ def _numbers(text: str) -> list[int]:
     return [int(number) for number in re.findall(r"\d+", text)]
 
 
-def _cited_numbers(reply: str, source_count: int) -> set[int]:
-    found = {n for match in _MODEL_CITATION.finditer(reply) for n in _numbers(match.group(1))}
-    return {number for number in found if 1 <= number <= source_count}
+def _citation_pattern(chunks: list[Chunk]) -> re.Pattern:
+    ambiguous = any(prompts.uses_label_names(chunk.text_for_embedding()) for chunk in chunks)
+    return _STRICT_CITATION if ambiguous else _CITATION
+
+
+def _cited_numbers(reply: str, chunks: list[Chunk]) -> set[int]:
+    matches = _citation_pattern(chunks).finditer(reply)
+    found = {number for match in matches for number in _numbers(match.group(1))}
+    return {number for number in found if 1 <= number <= len(chunks)}

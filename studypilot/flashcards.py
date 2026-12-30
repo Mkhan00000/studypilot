@@ -42,8 +42,8 @@ def generate_flashcards(
             "doc_id": chunk.doc_id,
             "page": chunk.page,
             "topic": topic_of(chunk.doc_id, chunk.page),
-            "front": required_text(raw, "front", chunk),
-            "back": required_text(raw, "back", chunk),
+            "front": required_text(raw, "front", chunk.text),
+            "back": required_text(raw, "back", chunk.text),
         }
 
     return generate_in_batches(

@@ -9,14 +9,36 @@ Keeping prompts together makes them easy to read, compare and improve. Shared id
 
 from __future__ import annotations
 
+import re
+
 from .chunking import Chunk
 from .extraction import Page
 
 NOT_FOUND = "NOT_FOUND"
 
 
+# Lectures use names like our source labels: "state S1", "Amazon S3". They are shown to the
+# model as S_1 and S_3, so a label always means a source and never something in the lecture.
+_LABEL_LOOKALIKE = re.compile(r"\bS\s?(\d{1,3})\b")
+
+
+def uses_label_names(text: str) -> bool:
+    return bool(_LABEL_LOOKALIKE.search(text))
+
+
+def hide_label_names(text: str) -> str:
+    return _LABEL_LOOKALIKE.sub(r"S_\1", text)
+
+
+def restore_label_names(text: str) -> str:
+    return re.sub(r"\bS\\?_(\d{1,3})\b", r"S\1", text)
+
+
 def format_sources(chunks: list[Chunk]) -> str:
-    blocks = [f"[S{n}]\n{chunk.text_for_embedding()}" for n, chunk in enumerate(chunks, start=1)]
+    blocks = [
+        f"[S{n}]\n{hide_label_names(chunk.text_for_embedding())}"
+        for n, chunk in enumerate(chunks, start=1)
+    ]
     return "<sources>\n" + "\n\n".join(blocks) + "\n</sources>"
 
 
@@ -36,7 +58,7 @@ Rules:
 def qa_request(question: str, chunks: list[Chunk]) -> str:
     return (
         f"{format_sources(chunks)}\n\n"
-        f"Question: {question}\n\n"
+        f"Question: {hide_label_names(question)}\n\n"
         f"Answer from the sources only, with a citation such as [S1] after each sentence. "
         f"If they do not contain the answer, reply {NOT_FOUND}."
     )
@@ -174,4 +196,5 @@ Write exactly 3 check questions, from easy to slightly harder."""
 
 def explain_request(topic_or_text: str, chunks: list[Chunk]) -> str:
     context = f"{format_sources(chunks)}\n\n" if chunks else ""
-    return f"{context}Explain this from scratch:\n<student_text>\n{topic_or_text}\n</student_text>"
+    text = hide_label_names(topic_or_text)
+    return f"{context}Explain this from scratch:\n<student_text>\n{text}\n</student_text>"
