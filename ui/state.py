@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-import secrets
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -16,10 +14,10 @@ from studypilot.library import DocumentInfo, Library
 from studypilot.llm import LLM, OpenAICompatibleLLM
 from studypilot.quota import HourlyQuota, SharedLLM
 from studypilot.retrieval import Retriever
+from studypilot.spaces import open_space, remove_old_spaces
 from studypilot.storage import Database
 
 EVERYTHING = "everything"
-_SPACE_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,40}")
 
 
 # --- Workspace --------------------------------------------------------------------------
@@ -31,13 +29,19 @@ def workspace() -> Path:
     """
     if not config.is_multiuser():
         return config.data_dir() / "default"
-    space = st.session_state.get("space") or st.query_params.get("space", "")
-    if not _SPACE_PATTERN.fullmatch(space):  # also blocks tricks such as "../other"
-        space = secrets.token_urlsafe(16)
-    st.session_state["space"] = space
-    if st.query_params.get("space") != space:
-        st.query_params["space"] = space
-    return config.data_dir() / "spaces" / space
+    root = config.data_dir() / "spaces"
+    _clean_up(str(root))
+    code = st.session_state.get("space") or st.query_params.get("space", "")
+    folder = open_space(root, code)
+    st.session_state["space"] = folder.name
+    if st.query_params.get("space") != folder.name:
+        st.query_params["space"] = folder.name
+    return folder
+
+
+@st.cache_resource(ttl=3600, show_spinner=False)
+def _clean_up(root: str) -> int:
+    return remove_old_spaces(Path(root))  # the cache makes this run once an hour
 
 
 @st.cache_resource(show_spinner="Loading the local search model. The first time takes a minute")

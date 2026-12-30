@@ -177,6 +177,14 @@ def test_public_site_gives_each_visitor_a_private_space(workspace, monkeypatch):
     first, second = open_page("material"), open_page("material")
     spaces = [app.session_state["space"] for app in (first, second)]
     assert spaces[0] != spaces[1] and all(len(space) >= 16 for space in spaces)
+    assert "do not upload private files" in words(first)
+    assert "public demo" not in words(open_private_page(monkeypatch))
+
+
+def open_private_page(monkeypatch) -> AppTest:
+    monkeypatch.delenv("STUDYPILOT_MULTIUSER")
+    return open_page("material")
+
 
 def test_public_site_does_not_mention_the_env_file(workspace, monkeypatch):
     monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
