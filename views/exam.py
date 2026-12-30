@@ -52,7 +52,7 @@ def setup(documents) -> None:
 
     if create:
         with friendly_errors():
-            bar = st.progress(0.0, text="Writing your questions. This can take a minute")
+            bar = st.progress(0.0, text="Writing your questions. Stay on this page, it can take a minute")
             questions = generate_exam(
                 model, state.retriever(documents).store.chunks, state.topic_of,
                 mcq_count=mcq, short_count=short, difficulty=difficulty,

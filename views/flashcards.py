@@ -121,7 +121,7 @@ def make_cards(expanded: bool) -> None:
         count = st.slider("How many?", 5, 20, 10, step=5)
         if st.button("Make flashcards", type="primary", disabled=model is None):
             with friendly_errors():
-                bar = st.progress(0.0, text="Writing flashcards. This can take a minute")
+                bar = st.progress(0.0, text="Writing flashcards. Stay on this page, it can take a minute")
                 cards = generate_flashcards(
                     model, state.retriever(documents).store.chunks, state.topic_of, count,
                     existing_fronts=[card["front"] for card in all_cards],
