@@ -7,7 +7,7 @@ check every citation -> return the answer, or an honest "not in your material".
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from . import prompts
 from .chunking import Chunk
@@ -42,6 +42,14 @@ class Answer:
     found: bool
     citations: list[Citation] = field(default_factory=list)
     closest: list[Citation] = field(default_factory=list)  # shown when nothing was found
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, saved: dict) -> Answer:
+        lists = {name: [Citation(**c) for c in saved[name]] for name in ("citations", "closest")}
+        return cls(**{**saved, **lists})
 
 
 def answer_question(

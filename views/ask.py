@@ -22,10 +22,9 @@ documents = need_documents()
 doc_ids = sorted(document.id for document in documents)
 several = len(documents) > 1
 
-# A chat belongs to the documents it is about, so switching material starts a new one.
-if st.session_state.get("chat_docs") != doc_ids:
-    st.session_state["chat_docs"], st.session_state["chat"] = doc_ids, []
-chat: list[Answer] = st.session_state.setdefault("chat", [])
+database = state.database()
+# Each choice of material has its own conversation, and it is still there after a refresh.
+chat = [Answer.from_dict(saved) for saved in database.chat(doc_ids)]
 model = state.llm()
 
 
@@ -66,9 +65,9 @@ def ask(question: str) -> None:
         else:
             history = [(a.question, plain_text(a.text)) for a in chat if a.found]
             answer = answer_question(model, state.retriever(documents), question, history)
-        chat.append(answer)
+        database.add_to_chat(doc_ids, answer.to_dict())
         pages = [(c.doc_id, state.topic_of(c.doc_id, c.page)) for c in answer.citations]
-        state.database().log_question(question, answer.found, pages)
+        database.log_question(question, answer.found, pages)
         st.rerun()
 
 
@@ -89,7 +88,7 @@ if not chat:
                 st.session_state["queued_question"] = f"Explain the main idea of {topic.name}"
                 st.rerun()
 elif st.button("Start a new conversation", icon=":material/restart_alt:", type="tertiary"):
-    st.session_state["chat"] = []
+    database.clear_chat(doc_ids)
     st.rerun()
 
 typed = st.chat_input("Ask about your lecture", max_chars=2000)

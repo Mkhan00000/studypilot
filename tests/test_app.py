@@ -235,3 +235,13 @@ def test_discarding_an_exam_asks_first(sample, workspace):
     assert len(database.unfinished_exams()) == 1
     button(app, "Discard it").click().run()
     assert database.unfinished_exams() == [] and not app.exception
+
+
+def test_chat_survives_a_refresh_until_it_is_cleared(sample, monkeypatch):
+    use_llm(monkeypatch, "It takes small steps downhill [S1].")
+    app = open_page("ask")
+    app.chat_input[0].set_value("what is gradient descent").run()
+    app = open_page("ask")
+    assert "small steps downhill" in words(app) and ":yellow-badge[p. " in words(app)
+    button(app, "Start a new conversation").click().run()
+    assert "small steps downhill" not in words(app)

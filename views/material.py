@@ -107,7 +107,6 @@ def confirm_delete(document: DocumentInfo) -> None:
     if st.button("Delete", type="primary"):
         state.library().delete(document.id)
         state.database().forget_document(document.id)
-        st.session_state.pop("chat", None)
         st.rerun()
 
 

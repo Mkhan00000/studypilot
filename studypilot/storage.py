@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS question_pages (
     question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
     doc_id TEXT NOT NULL, topic TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS chat (
+    id INTEGER PRIMARY KEY, doc_ids TEXT NOT NULL, answer TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS exams (
     id INTEGER PRIMARY KEY, created_at REAL NOT NULL, submitted_at REAL,
     difficulty TEXT NOT NULL, doc_ids TEXT NOT NULL, questions TEXT NOT NULL,
@@ -75,6 +78,25 @@ class Database:
                 "INSERT INTO question_pages VALUES (?, ?, ?)",
                 [(question_id, doc_id, topic) for doc_id, topic in dict.fromkeys(topics)],
             )
+
+    def chat(self, doc_ids: list[str], last: int = 30) -> list[dict]:
+        """The conversation about these documents, oldest first."""
+        found = self.rows(
+            "SELECT answer FROM chat WHERE doc_ids = ? ORDER BY id DESC LIMIT ?",
+            (json.dumps(sorted(doc_ids)), last),
+        )
+        return [json.loads(row["answer"]) for row in reversed(found)]
+
+    def add_to_chat(self, doc_ids: list[str], answer: dict) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                "INSERT INTO chat (doc_ids, answer) VALUES (?, ?)",
+                (json.dumps(sorted(doc_ids)), json.dumps(answer)),
+            )
+
+    def clear_chat(self, doc_ids: list[str]) -> None:
+        with self.connect() as connection:
+            connection.execute("DELETE FROM chat WHERE doc_ids = ?", (json.dumps(sorted(doc_ids)),))
 
     def log_explanation(self, title: str, doc_id: str | None, topic: str | None) -> None:
         with self.connect() as connection:
@@ -193,6 +215,7 @@ class Database:
                 "DELETE FROM exams WHERE submitted_at IS NULL AND doc_ids LIKE ?",
                 (f'%"{doc_id}"%',),
             )
+            connection.execute("DELETE FROM chat WHERE doc_ids LIKE ?", (f'%"{doc_id}"%',))
 
 
 def _decode_exam(row: dict) -> dict:
