@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pytest
 
 from studypilot.chunking import chunk_pages, page_heading, split_text
@@ -25,13 +27,13 @@ def test_chunks_respect_the_word_limit():
 def test_neighbouring_chunks_overlap():
     chunks = split_text(sentences(20), max_words=50, overlap_words=12)
     assert len(chunks) > 2
-    for before, after in zip(chunks, chunks[1:]):
+    for before, after in pairwise(chunks):
         assert before.split("\n")[-1] == after.split("\n")[0]
 
 
 def test_overlap_still_happens_when_sentences_are_long():
     chunks = split_text(sentences(6, words_each=30), max_words=50, overlap_words=10)
-    for before, after in zip(chunks, chunks[1:]):
+    for before, after in pairwise(chunks):
         assert before.split()[-10:] == after.split()[:10]
 
 

@@ -184,7 +184,7 @@ def review(exam: dict) -> None:
     ])
 
     lost: dict[tuple[str, str], set[int]] = {}
-    for question, result in zip(questions, results):
+    for question, result in zip(questions, results, strict=True):
         if not result.is_full_marks:
             lost.setdefault((question.doc_id, question.topic), set()).add(question.page)
     if lost:
@@ -196,7 +196,8 @@ def review(exam: dict) -> None:
     else:
         st.success("Full marks. Try a harder exam next.", icon=":material/celebration:")
 
-    for number, (question, answer, result) in enumerate(zip(questions, exam["answers"], results), 1):
+    for number, (question, answer, result) in enumerate(
+            zip(questions, exam["answers"], results, strict=True), 1):
         with st.container(border=True):
             mark = (":green-badge[Correct]" if result.is_full_marks
                     else ":orange-badge[Partly right]" if result.earned else ":red-badge[Wrong]")
@@ -209,7 +210,7 @@ def review(exam: dict) -> None:
                 st.markdown(f":green[Correct answer:] {md(question.options[question.correct])}")
             else:
                 st.markdown(f"Your answer: {md(answer or 'No answer')}")
-                for point, covered in zip(question.key_points, result.covered or []):
+                for point, covered in zip(question.key_points, result.covered or [], strict=False):
                     icon = ":green[:material/check_circle:]" if covered else ":red[:material/cancel:]"
                     st.markdown(f"{icon} {md(point)}")
                 if result.feedback:

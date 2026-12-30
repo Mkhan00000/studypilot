@@ -44,7 +44,7 @@ def grade_exam(questions: list[Question], answers: list, llm: LLM | None = None)
         raise ValueError("There must be exactly one answer per question")
     results: list[Result | None] = [None] * len(questions)
     to_mark: list[int] = []
-    for index, (question, answer) in enumerate(zip(questions, answers)):
+    for index, (question, answer) in enumerate(zip(questions, answers, strict=True)):
         if question.kind == "mcq":
             results[index] = grade_mcq(question, answer)
         elif not (answer or "").strip():
@@ -55,7 +55,7 @@ def grade_exam(questions: list[Question], answers: list, llm: LLM | None = None)
 
     if to_mark:
         pairs = [(questions[i], answers[i].strip()[:MAX_ANSWER_CHARS]) for i in to_mark]
-        for index, result in zip(to_mark, grade_short_answers(pairs, llm)):
+        for index, result in zip(to_mark, grade_short_answers(pairs, llm), strict=True):
             results[index] = result
     return results
 
@@ -102,7 +102,7 @@ def topic_rows(questions: list[Question], results: list[Result]) -> list[dict]:
             "earned": result.earned,
             "possible": result.possible,
         }
-        for question, result in zip(questions, results)
+        for question, result in zip(questions, results, strict=True)
     ]
 
 
@@ -142,7 +142,7 @@ def _read_marks(item: dict, question: Question, answer: str) -> Result:
     if len(points) != len(question.key_points):
         raise ValueError(f'"points" needs exactly {len(question.key_points)} entries')
     covered = []
-    for point, key_point in zip(points, question.key_points):
+    for point, key_point in zip(points, question.key_points, strict=True):
         if not isinstance(point["covered"], bool):
             raise ValueError('"covered" must be true or false')
         # The model's claim counts only if the words it quotes are really in the answer.

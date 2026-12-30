@@ -144,7 +144,7 @@ def _tidy_marks(line: str) -> str:
     leading = re.match(rf"(\s*(?:[-*•]|\d+[.)])?\s*)(?={_MARKS}[^\s⟦])", line)
     if leading:  # some models cite before each sentence instead of after it
         parts = re.split(rf"({_MARKS})", line[leading.end():])
-        moved = [f"{text.strip()} {marks.strip()}" for marks, text in zip(parts[1::2], parts[2::2])]
+        moved = [f"{text.strip()} {marks.strip()}" for marks, text in zip(parts[1::2], parts[2::2], strict=True)]
         line = leading.group(1) + " ".join(moved)
     # "A ⟦1⟧. B ⟦1⟧." says the same as "A. B ⟦1⟧." and is easier to read.
     return re.sub(r"\s*(⟦\d+⟧)(?=[^⟦]*\1)", "", line)

@@ -71,7 +71,7 @@ def samples(documents: list[DocumentInfo]) -> None:
     if not missing:
         return
     st.markdown("**No file to hand? Open a sample lecture.**")
-    for column, (name, about) in zip(st.columns(2), missing.items()):
+    for column, (name, about) in zip(st.columns(2), missing.items(), strict=False):
         with column, st.container(border=True):
             st.markdown(f"**{name.rsplit('.', 1)[0]}**")
             st.caption(about)
