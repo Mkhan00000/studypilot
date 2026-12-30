@@ -86,7 +86,15 @@ class Overview:
         return [topic for topic in self.topics if topic.mastery is None]
 
 
-def build_overview(database: Database, documents: list[DocumentInfo]) -> Overview:
+def build_overview(
+    database: Database, documents: list[DocumentInfo], everything: bool = True
+) -> Overview:
+    """With `everything`, scores and questions about deleted files still count."""
+    chosen = {document.id for document in documents}
+
+    def is_about_these(doc_ids) -> bool:
+        return everything or not chosen.isdisjoint(doc_ids)
+
     topics = {
         (document.id, topic.name): TopicProgress(
             document.id, document.short_name, topic.name, topic.pages
@@ -129,7 +137,7 @@ def build_overview(database: Database, documents: list[DocumentInfo]) -> Overvie
             if topic:
                 setattr(topic, name, row["n"])
 
-    asked = database.rows("SELECT COUNT(*) AS n, COALESCE(SUM(found), 0) AS found FROM questions")[0]
+    asked = [question for question in database.questions() if is_about_these(question["doc_ids"])]
     scores = [
         {
             "at": exam["submitted_at"],
@@ -138,5 +146,7 @@ def build_overview(database: Database, documents: list[DocumentInfo]) -> Overvie
             "questions": len(exam["questions"]),
         }
         for exam in database.finished_exams()
+        if is_about_these({question["doc_id"] for question in exam["questions"]})
     ]
-    return Overview(list(topics.values()), asked["n"], asked["found"], scores, levels)
+    answered = sum(question["found"] for question in asked)
+    return Overview(list(topics.values()), len(asked), answered, scores, levels)

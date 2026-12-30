@@ -9,7 +9,8 @@ from ui.components import cite, md, need_documents, page_header, stats
 page_header("Dashboard", "Where you stand, and what to revise next.")
 documents = need_documents()
 several = len(documents) > 1
-overview = build_overview(state.database(), documents)
+everything = len(documents) == len(state.library().list())
+overview = build_overview(state.database(), documents, everything)
 scores = overview.exam_scores
 total_cards = sum(overview.cards.values())
 

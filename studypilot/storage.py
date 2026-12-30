@@ -12,7 +12,7 @@ from pathlib import Path
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY, asked_at REAL NOT NULL, question TEXT NOT NULL,
-    found INTEGER NOT NULL
+    found INTEGER NOT NULL, doc_ids TEXT
 );
 CREATE TABLE IF NOT EXISTS question_pages (
     question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
@@ -49,6 +49,9 @@ class Database:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as connection:
             connection.executescript(SCHEMA)
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(questions)")}
+            if "doc_ids" not in columns:  # a database made by version 1
+                connection.execute("ALTER TABLE questions ADD COLUMN doc_ids TEXT")
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -67,17 +70,34 @@ class Database:
             return [dict(row) for row in connection.execute(sql, values)]
 
     # --- Questions and explanations --------------------------------------------
-    def log_question(self, question: str, found: bool, topics: list[tuple[str, str]]) -> None:
+    def log_question(
+        self, question: str, found: bool, topics: list[tuple[str, str]], doc_ids: list[str] = ()
+    ) -> None:
         """`topics` is a list of (doc_id, topic) pairs that the answer cited."""
         with self.connect() as connection:
             question_id = connection.execute(
-                "INSERT INTO questions (asked_at, question, found) VALUES (?, ?, ?)",
-                (time.time(), question, int(found)),
+                "INSERT INTO questions (asked_at, question, found, doc_ids) VALUES (?, ?, ?, ?)",
+                (time.time(), question, int(found), json.dumps(list(doc_ids))),
             ).lastrowid
             connection.executemany(
                 "INSERT INTO question_pages VALUES (?, ?, ?)",
                 [(question_id, doc_id, topic) for doc_id, topic in dict.fromkeys(topics)],
             )
+
+    def questions(self) -> list[dict]:
+        """Each question with the files it was about: those cited, or else those searched."""
+        rows = self.rows(
+            "SELECT q.found, q.doc_ids, GROUP_CONCAT(DISTINCT p.doc_id) AS cited FROM questions q "
+            "LEFT JOIN question_pages p ON p.question_id = q.id GROUP BY q.id"
+        )
+        return [
+            {
+                "found": row["found"],
+                "doc_ids": row["cited"].split(",") if row["cited"]
+                else json.loads(row["doc_ids"] or "[]"),
+            }
+            for row in rows
+        ]
 
     def chat(self, doc_ids: list[str], last: int = 30) -> list[dict]:
         """The conversation about these documents, oldest first."""

@@ -68,7 +68,7 @@ def ask(question: str) -> None:
             answer = answer_question(model, state.retriever(documents), question, history)
         database.add_to_chat(doc_ids, answer.to_dict())
         pages = [(c.doc_id, state.topic_of(c.doc_id, c.page)) for c in answer.citations]
-        database.log_question(question, answer.found, pages)
+        database.log_question(question, answer.found, pages, doc_ids)
         del st.session_state["failed_question"]
         st.rerun()
     st.button("Try again", key="retry", icon=":material/refresh:")

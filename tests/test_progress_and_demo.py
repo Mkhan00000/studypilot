@@ -1,10 +1,15 @@
+import sqlite3
+from contextlib import closing
+
 import pytest
 
+from helpers import make_pdf
 from studypilot import config, demo
 from studypilot.exam import Question
 from studypilot.extraction import extract
 from studypilot.progress import build_overview
 from studypilot.scoring import Result, grade_exam, topic_rows
+from studypilot.storage import Database
 
 
 def take_exam(database, document, page, earned, possible=1.0):
@@ -137,3 +142,34 @@ def test_loading_a_sample_twice_adds_nothing(library, database):
     count = len(database.cards([first.id]))
     demo.add_sample(library, database, "Neural Networks Basics.pptx")
     assert len(database.cards([first.id])) == count and len(library.list()) == 1
+
+
+def exam_about(database, doc_id):
+    question = Question(kind="mcq", question="Q?", topic="T", doc_id=doc_id, page=1, explanation="E",
+                        options=["a", "b", "c", "d"], correct=0).to_dict()
+    exam_id = database.save_exam([doc_id], "easy", [question])
+    database.submit_exam(exam_id, [0], [{"earned": 1, "possible": 1}], [])
+
+
+def test_choosing_one_file_hides_questions_and_exams_about_others(library, database, document):
+    other = library.add("other.pdf", make_pdf(["Databases\nTables hold rows."]))
+    database.log_question("cited", True, [(document.id, "Overfitting")], [document.id, other.id])
+    database.log_question("nothing found", False, [], [other.id])
+    exam_about(database, document.id)
+    exam_about(database, other.id)
+    exam_about(database, "deleted-file")
+    one = build_overview(database, [document], everything=False)
+    assert (one.questions_asked, len(one.exam_scores)) == (1, 1)
+    both = build_overview(database, [document, other], everything=True)
+    assert (both.questions_asked, len(both.exam_scores)) == (2, 3)
+
+
+def test_a_database_from_version_1_still_opens(tmp_path):
+    path = tmp_path / "old.db"
+    with closing(sqlite3.connect(path)) as old, old:
+        old.execute("CREATE TABLE questions (id INTEGER PRIMARY KEY, asked_at REAL NOT NULL, "
+                    "question TEXT NOT NULL, found INTEGER NOT NULL)")
+        old.execute("INSERT INTO questions VALUES (1, 0, 'old question', 1)")
+    database = Database(path)
+    database.log_question("new question", True, [], ["d"])
+    assert [q["doc_ids"] for q in database.questions()] == [[], ["d"]]
