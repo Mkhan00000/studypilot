@@ -69,6 +69,18 @@ def study_card(card: dict, early: bool) -> None:
         else:
             box, due_at = after_review(card["box"], knew, now)
         database.update_card(card["id"], box, due_at, knew)
+        st.session_state["last_review"] = card  # as it was before this answer
+        st.session_state["flipped"] = None
+        st.rerun()
+
+
+def undo_button() -> None:
+    """One wrong tap can hide a card for days, so the last answer can be taken back."""
+    card = st.session_state.get("last_review")
+    if card and st.button("Undo last answer", type="tertiary", icon=":material/undo:"):
+        database.restore_card(card)
+        st.session_state.get("early_done", set()).discard(card["id"])
+        del st.session_state["last_review"]
         st.session_state["flipped"] = None
         st.rerun()
 
@@ -155,6 +167,7 @@ chosen = st.selectbox("Topic", topics, key="card_topic", placeholder="All topics
 cards = [card for card in all_cards if chosen in (None, card["topic"])]
 
 study(cards)
+undo_button()
 st.space("small")
 make_cards(expanded=False)
 browse(cards)

@@ -221,6 +221,15 @@ class Database:
                 (box, due_at, int(knew), card_id),
             )
 
+    def restore_card(self, card: dict) -> None:
+        """Put a card back exactly as it was before the last answer."""
+        with self.connect() as connection:
+            connection.execute(
+                "UPDATE cards SET box = :box, due_at = :due_at, last_knew = :last_knew, "
+                "reviews = :reviews WHERE id = :id",
+                card,
+            )
+
     def rename_topics(
         self, doc_id: str, topic_of: Callable[[int], str], renamed: dict[str, str]
     ) -> None:

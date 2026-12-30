@@ -323,3 +323,15 @@ def test_rough_topics_can_be_improved_after_connecting_an_ai(workspace, monkeypa
     assert not app.error and "Cell Division" in words(app)
     assert not any(b.label == "Improve the topics" for b in app.button)
     assert database.cards([document.id])[0]["topic"] == "Cell Division"
+
+
+def test_the_last_flashcard_answer_can_be_undone(sample, workspace):
+    database = Database(workspace / "studypilot.db")
+    before = database.cards([sample.id])
+    app = open_page("flashcards")
+    button(app, "Show answer").click().run()
+    button(app, "I know it").click().run()
+    assert database.cards([sample.id]) != before
+    button(app, "Undo last answer").click().run()
+    assert database.cards([sample.id]) == before and not app.exception
+    assert not any(b.label == "Undo last answer" for b in app.button)
