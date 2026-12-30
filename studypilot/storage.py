@@ -136,6 +136,10 @@ class Database:
         )
         return _decode_exam(found[0]) if found else None
 
+    def unfinished_exams(self) -> list[dict]:
+        found = self.rows("SELECT * FROM exams WHERE submitted_at IS NULL ORDER BY id DESC")
+        return [_decode_exam(row) for row in found]
+
     def discard_exam(self, exam_id: int) -> None:
         with self.connect() as connection:
             connection.execute(

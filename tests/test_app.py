@@ -212,3 +212,26 @@ def test_exam_answers_survive_a_refresh(sample):
     app.text_area[0].set_value("my draft").run()
     refreshed = open_page("exam")  # a refresh is a brand-new session
     assert refreshed.main.radio[0].value == 2 and refreshed.text_area[0].value == "my draft"
+
+
+def test_unfinished_exam_can_be_found_after_adding_a_file(sample, workspace):
+    app = open_page("exam")
+    button(app, "Use the ready-made sample exam").click().run()
+    app.main.radio[0].set_value(2).run()
+    Library(workspace / "docs", FakeEmbedder()).add("other.pdf", make_pdf(["Databases\nTables hold rows."]))
+    app = open_page("exam")
+    assert "1 of 7 answered" in words(app)
+    button(app, "Continue").click().run()
+    assert app.main.radio[0].value == 2
+    button(app, "Finish later").click().run()
+    assert any(b.label == "Continue" for b in app.button)
+
+
+def test_discarding_an_exam_asks_first(sample, workspace):
+    app = open_page("exam")
+    button(app, "Use the ready-made sample exam").click().run()
+    button(app, "Discard exam").click().run()
+    database = Database(workspace / "studypilot.db")
+    assert len(database.unfinished_exams()) == 1
+    button(app, "Discard it").click().run()
+    assert database.unfinished_exams() == [] and not app.exception

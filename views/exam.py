@@ -65,12 +65,23 @@ def setup(documents) -> None:
                 st.session_state["exam_note"] = (
                     f"Only {len(questions)} of {mcq + short} questions could be written this time. "
                     "The material may be short, or the AI's free limit was reached.")
-            database.save_exam(doc_ids, difficulty, [q.to_dict() for q in questions])
-            st.rerun()
+            open_exam(database.save_exam(doc_ids, difficulty, [q.to_dict() for q in questions]))
     if use_demo:
         questions = demo.demo_questions(documents)
-        database.save_exam(doc_ids, "medium", [q.to_dict() for q in questions])
-        st.rerun()
+        open_exam(database.save_exam(doc_ids, "medium", [q.to_dict() for q in questions]))
+
+    unfinished = database.unfinished_exams()
+    if unfinished:
+        st.subheader("Unfinished exams", anchor=False)
+        for exam in unfinished[:10]:
+            answered = sum(answer not in (None, "") for answer in exam["answers"] or [])
+            found = [state.document(doc_id) for doc_id in exam["doc_ids"]]
+            names = ", ".join(md(document.short_name) for document in found if document)
+            with st.container(horizontal=True, vertical_alignment="center"):
+                st.markdown(f"**{answered} of {len(exam['questions'])} answered** &nbsp; "
+                            f"{exam['difficulty'].capitalize()} :gray[on {names}]")
+                if st.button("Continue", key=f"continue_{exam['id']}", type="tertiary"):
+                    open_exam(exam["id"])
 
     past = list(reversed(database.finished_exams()))
     if past:
@@ -83,6 +94,13 @@ def setup(documents) -> None:
                             f"{plural(len(exam['questions']), 'question')} :gray[on {when}]")
                 if st.button("See answers", key=f"past_{exam['id']}", type="tertiary"):
                     open_review(exam["id"])
+
+
+def open_exam(exam_id: int | None) -> None:
+    """Show this exam. None means: back to the set-up page."""
+    st.session_state["taking_exam"] = exam_id
+    st.session_state["exam_scroll_top"] = True
+    st.rerun()
 
 
 # --- 2. Take it ----------------------------------------------------------------------------
@@ -120,9 +138,19 @@ def take(exam: dict) -> None:
                 confirm_submit(exam, questions, answers, blank)
             else:
                 submit(exam, questions, answers)
+        if st.button("Finish later", type="tertiary"):
+            open_exam(None)
         if st.button("Discard exam", type="tertiary"):
-            database.discard_exam(exam["id"])
-            st.rerun()
+            confirm_discard(exam["id"], done)
+
+
+@st.dialog("Discard this exam?")
+def confirm_discard(exam_id: int, done: int) -> None:
+    st.write(f"The questions and your {plural(done, 'answer')} will be deleted. "
+             "To come back to it, close this and choose “Finish later”.")
+    if st.button("Discard it", type="primary"):
+        database.discard_exam(exam_id)
+        open_exam(None)
 
 
 @st.dialog("Submit with blank answers?")
@@ -208,8 +236,15 @@ if finished and finished["submitted_at"]:
     review(finished)
 else:
     active = need_documents()
-    current = database.open_exam([document.id for document in active])
-    if current:
+    doc_ids = sorted(document.id for document in active)
+    if st.session_state.get("exam_docs") != doc_ids:  # other material: forget the open exam
+        st.session_state["exam_docs"] = doc_ids
+        st.session_state.pop("taking_exam", None)
+    if "taking_exam" in st.session_state:
+        current = database.get_exam(st.session_state["taking_exam"] or 0)
+    else:  # a fresh visit continues where the student stopped
+        current = database.open_exam(doc_ids)
+    if current and not current["submitted_at"]:
         take(current)
     else:
         setup(active)
