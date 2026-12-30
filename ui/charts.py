@@ -10,10 +10,12 @@ from studypilot.progress import TopicProgress
 from . import state
 from .components import esc
 
-INK, MUTED, GRID, PETROL = "#14282B", "#536A6C", "#E3EAE9", "#0B5C5E"
-# Light to dark, because the levels are steps of the same thing.
-LEVEL_COLOURS = {"new": "#C9DAD8", "learning": "#5E9C9B", "mastered": "#0B5C5E"}
-FONT = "Atkinson Hyperlegible Next, Segoe UI, sans-serif"
+PETROL = "#2B8A88"  # clear on both the white and the dark background
+# Faint to strong, because the levels are steps of the same thing.
+LEVEL_COLOURS = {
+    level: f"color-mix(in srgb, var(--petrol) {strength}%, transparent)"
+    for level, strength in (("new", 28), ("learning", 60), ("mastered", 100))
+}
 
 
 def exam_scores(scores: list[dict]) -> None:
@@ -30,10 +32,10 @@ def exam_scores(scores: list[dict]) -> None:
             y=[s["percent"] for s in scores],
             mode="lines+markers+text",
             line={"color": PETROL, "width": 2},
-            marker={"size": 9, "color": PETROL, "line": {"width": 2, "color": "#FFFFFF"}},
+            marker={"size": 9, "color": PETROL},
             text=[""] * (len(scores) - 1) + [f"{scores[-1]['percent']}%"],
             textposition="top center",
-            textfont={"color": INK, "size": 15},
+            textfont={"size": 15},
             customdata=details,
             hovertemplate="<b>%{y}%</b><br>%{customdata}<extra></extra>",
             cliponaxis=False,
@@ -42,22 +44,19 @@ def exam_scores(scores: list[dict]) -> None:
     figure.update_layout(
         height=260,
         margin={"l": 48, "r": 24, "t": 24, "b": 48},
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font={"family": FONT, "color": MUTED, "size": 13},
-        hoverlabel={"bgcolor": INK, "font": {"color": "#FFFFFF", "family": FONT}},
+        font={"size": 13},
         showlegend=False,
     )
     figure.update_xaxes(
         title="Exam", tickmode="array", tickvals=numbers if len(numbers) <= 12 else None,
         range=[0.6, max(len(numbers), 2) + 0.4], showgrid=False, zeroline=False,
-        linecolor=GRID, fixedrange=True,
-    )
-    figure.update_yaxes(
-        range=[0, 105], tickvals=[0, 50, 100], ticksuffix="%", gridcolor=GRID, zeroline=False,
         fixedrange=True,
     )
-    st.plotly_chart(figure, width="stretch", theme=None, config={"displayModeBar": False},
+    figure.update_yaxes(
+        range=[0, 105], tickvals=[0, 50, 100], ticksuffix="%", zeroline=False,
+        fixedrange=True,
+    )
+    st.plotly_chart(figure, width="stretch", theme="streamlit", config={"displayModeBar": False},
                     alt="Line chart of mock exam scores in the order they were taken")
 
 

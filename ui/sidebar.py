@@ -9,6 +9,7 @@ from studypilot.errors import StudyPilotError
 
 from . import state
 from .components import md
+from .theme import dark_mode_switch
 
 _IN_APP_PROVIDERS = ("groq", "gemini")
 
@@ -25,6 +26,7 @@ def controls() -> None:
     with st.sidebar:
         _material_picker()
         _model_status()
+        dark_mode_switch()
 
 
 def _material_picker() -> None:
