@@ -31,8 +31,9 @@ def esc(text: object) -> str:
 
 
 def md(text: str) -> str:
-    """Show text exactly as written inside Markdown: no accidental bold, maths or links."""
-    return re.sub(r"([\\`*_{}\[\]()#+!|<>$~:-])", r"\\\1", text)
+    """Show text exactly as written inside Markdown: no accidental bold, maths or lists."""
+    text = re.sub(r"([\\`*_{}\[\]()#+!|<>$~:&=-])", r"\\\1", text)
+    return re.sub(r"^(\s*\d+)\.", r"\1\\.", text, flags=re.MULTILINE)  # "3. Text" is not a list
 
 
 # Code the AI wrote: a fenced block, or `one line`. The closing rules match Markdown's own,

@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from ui.components import rich_md
+from ui.components import md, rich_md
 
 ATTACKS = [
     "![a](http://evil.example/x.png)",
@@ -39,3 +39,9 @@ def test_useful_formatting_is_kept():
 def test_headings_become_bold_and_links_become_text():
     assert rich_md("## Summary") == "**Summary**"
     assert rich_md("See [the notes](http://a.example) now") == "See the notes now"
+
+
+def test_plain_text_is_shown_exactly():
+    assert md("3. Text") == r"3\. Text"
+    assert md("a < b & *c*") == r"a \< b \& \*c\*"
+    assert md("0.5") == r"0\.5"  # looks odd here, reads as 0.5 on the page
