@@ -93,3 +93,30 @@ def test_not_found_detection(reply, expected):
 
 def test_plain_text_removes_marks():
     assert plain_text("A ⟦1⟧⟦2⟧. B ⟦3⟧.") == "A. B."
+
+
+def test_brackets_around_ordinary_terms_are_removed():
+    chunk = Chunk("d-1", "d", 5, "", "L1 and L2 regularisation")
+    text, citations = resolve_citations("[L1] differs from [L2] [S1].", [chunk])
+    assert text == "L1 differs from L2 ⟦1⟧." and citations[0].page == 5
+
+
+@pytest.mark.parametrize(
+    "reply, shown",
+    [
+        ("[S1] One. [S1] Two.", "One. Two. ⟦1⟧"),  # seen with a real small model
+        ("One [S1]. Two [S1]. Three [S2].", "One. Two ⟦1⟧. Three ⟦2⟧."),
+        ("One [S1]. Two [S2]. Three [S1].", "One ⟦1⟧. Two ⟦2⟧. Three ⟦1⟧."),
+        ("- [S1] One.\n- [S1] Two.", "- One. ⟦1⟧\n- Two. ⟦1⟧"),
+        ("One [S1][S2].", "One ⟦1⟧ ⟦2⟧."),
+        ("[S1] [S2] One.", "One. ⟦1⟧ ⟦2⟧"),
+    ],
+)
+def test_marks_follow_the_text_and_do_not_repeat(reply, shown):
+    assert resolve_citations(reply, make_chunks(4, 7))[0] == shown
+
+
+def test_answers_are_repeatable(retriever):
+    llm = FakeLLM("It sets the step size [S1].")
+    answer_question(llm, retriever, QUESTION)
+    assert llm.calls[0]["temperature"] == 0.0

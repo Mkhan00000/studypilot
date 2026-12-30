@@ -10,6 +10,7 @@ from streamlit.testing.v1 import AppTest
 
 from helpers import FakeEmbedder, FakeLLM, make_pdf
 from studypilot import config, demo
+from studypilot.errors import InvalidKeyError
 from studypilot.library import Library
 from studypilot.storage import Database
 from ui import state
@@ -174,3 +175,31 @@ def test_public_site_gives_each_visitor_a_private_space(workspace, monkeypatch):
     first, second = open_page("material"), open_page("material")
     spaces = [app.session_state["space"] for app in (first, second)]
     assert spaces[0] != spaces[1] and all(len(space) >= 16 for space in spaces)
+
+def test_public_site_does_not_mention_the_env_file(workspace, monkeypatch):
+    monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
+    notice = open_page("explain").info[0].value
+    assert "No API key found" in notice and "env" not in notice
+
+
+@pytest.mark.parametrize("key_works", [True, False])
+def test_pasting_a_key_in_the_sidebar(sample, monkeypatch, key_works):
+    class Service:
+        def __init__(self, settings):
+            assert settings.api_key == "test-key"
+
+        def chat(self, *args, **options):
+            if not key_works:
+                raise InvalidKeyError("Groq rejected the API key.")
+            return "ready"
+
+    monkeypatch.setattr(state, "OpenAICompatibleLLM", Service)
+    app = open_page("material")
+    app.sidebar.text_input[0].set_value("test-key").run()
+    button(app, "Connect").click().run()
+    if key_works:
+        assert not app.error and "llm_key" in app.session_state
+        button(app, "Disconnect").click().run()
+    else:
+        assert "rejected" in app.error[0].value
+    assert "llm_key" not in app.session_state

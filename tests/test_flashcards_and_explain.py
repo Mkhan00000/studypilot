@@ -119,6 +119,12 @@ def test_explanation_has_every_part_and_related_pages(retriever):
     assert result.related[0].page == 3
 
 
+def test_step_numbers_are_not_shown_twice():
+    steps = {"example_steps": ["Step 1: Start at 4.", "2. Take a step.", "3 - 2 = 1", "2.5 is left"]}
+    result = explain(FakeLLM(GOOD | steps), "x")
+    assert result.example_steps == ["Start at 4.", "Take a step.", "3 - 2 = 1", "2.5 is left"]
+
+
 def test_explanation_works_without_any_document():
     llm = FakeLLM(GOOD)
     assert explain(llm, "Photosynthesis").related == []

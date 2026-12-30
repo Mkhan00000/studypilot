@@ -63,7 +63,7 @@ def test_missed_flashcards_count_as_weakness(database, document):
     database.update_card(second["id"], 2, 0, knew=True)
     overview = build_overview(database, [document])
     assert topic(overview, "Overfitting").mastery == pytest.approx(0.5)
-    assert overview.weak_areas[0].reason == "1 of 2 flashcards missed"
+    assert overview.weak_areas[0].reason == "1 of 2 flashcards known"
     assert overview.cards == {"new": 0, "learning": 2, "mastered": 0}
 
 

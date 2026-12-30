@@ -65,9 +65,10 @@ def _model_form(settings: config.LLMSettings) -> None:
     )
     provider = config.PROVIDERS[provider_name]
     key = st.text_input(f"{provider.label} API key", type="password", placeholder="Paste your key")
+    keep = "" if config.is_multiuser() else " To keep it for next time, put it in the .env file."
     st.caption(
         f"[Get a free key]({provider.key_url}). It stays in this browser session and is "
-        "never saved. To keep it for next time, put it in the .env file."
+        f"never saved.{keep}"
     )
     if st.button("Connect", type="primary", disabled=not key.strip()):
         st.session_state["llm_provider"] = provider_name

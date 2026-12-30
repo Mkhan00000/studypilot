@@ -48,15 +48,15 @@ class TopicProgress:
 
     @property
     def reason(self) -> str:
-        """Why this is on the weak list, in words."""
+        """Everything the mastery number is made of, in words."""
         parts = []
-        if self.possible and self.earned < self.possible:
+        if self.possible:
             word = "point" if self.possible == 1 else "points"
             parts.append(f"{self.earned:g} of {self.possible:g} exam {word}")
-        missed = self.cards_reviewed - self.cards_known
-        if missed:
-            parts.append(f"{missed} of {self.cards_reviewed} flashcards missed")
-        return ", ".join(parts)
+        if self.cards_reviewed:
+            word = "flashcard" if self.cards_reviewed == 1 else "flashcards"
+            parts.append(f"{self.cards_known} of {self.cards_reviewed} {word} known")
+        return " and ".join(parts)
 
     @property
     def pages_to_revise(self) -> list[int]:

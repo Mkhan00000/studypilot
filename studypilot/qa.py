@@ -61,13 +61,13 @@ def answer_question(
     chunks = [hit.chunk for hit in hits]
 
     messages = [{"role": "user", "content": prompts.qa_request(search_question, chunks)}]
-    reply = llm.chat(prompts.QA_SYSTEM, messages)
+    reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
     if not is_not_found(reply) and not _cited_numbers(reply, len(chunks)):
         messages += [
             {"role": "assistant", "content": reply},
             {"role": "user", "content": prompts.QA_CITATION_REMINDER},
         ]
-        reply = llm.chat(prompts.QA_SYSTEM, messages)
+        reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
 
     # An answer that still cites nothing cannot be checked, so it is not shown.
     if is_not_found(reply) or not _cited_numbers(reply, len(chunks)):
@@ -120,8 +120,24 @@ def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citati
         return (" " + "".join(marks)) if marks else ""
 
     text = _MODEL_CITATION.sub(replace, reply)
-    text = re.sub(r"(⟦\d+⟧)(?:\s*\1)+", r"\1", text)  # the same mark twice in a row
+    text = "\n".join(_tidy_marks(line) for line in text.split("\n"))
+    # Small models copy the citation style onto terms such as "L1", giving "[L1]".
+    text = re.sub(r"\[([A-Za-z]{1,3}\d{1,2})\](?!\()", r"\1", text)
     return text.strip(), citations
+
+
+_MARKS = r"(?:⟦\d+⟧\s*)+"
+
+
+def _tidy_marks(line: str) -> str:
+    """Put marks after the text they support, and show each page once per run of facts."""
+    leading = re.match(rf"(\s*(?:[-*•]|\d+[.)])?\s*)(?={_MARKS}[^\s⟦])", line)
+    if leading:  # some models cite before each sentence instead of after it
+        parts = re.split(rf"({_MARKS})", line[leading.end():])
+        moved = [f"{text.strip()} {marks.strip()}" for marks, text in zip(parts[1::2], parts[2::2])]
+        line = leading.group(1) + " ".join(moved)
+    # "A ⟦1⟧. B ⟦1⟧." says the same as "A. B ⟦1⟧." and is easier to read.
+    return re.sub(r"\s*(⟦\d+⟧)(?=[^⟦]*\1)", "", line)
 
 
 def passages(chunks: list[Chunk]) -> list[Citation]:

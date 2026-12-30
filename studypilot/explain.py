@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from . import prompts
@@ -13,6 +14,7 @@ from .retrieval import Retriever
 MAX_INPUT_CHARS = 4000
 CHECK_QUESTIONS = 3
 RELATED_SIMILARITY = 0.6  # stricter than Q&A: only point to pages clearly on this subject
+_STEP_NUMBER = re.compile(r"^\s*(?:step\s*\d+\s*[:.)-]?|\d+[.)])\s+", re.IGNORECASE)  # the page adds them
 
 
 @dataclass(frozen=True)
@@ -42,7 +44,7 @@ def explain(llm: LLM, topic_or_text: str, retriever: Retriever | None = None) ->
             raise ValueError(f'"check_questions" needs exactly {CHECK_QUESTIONS} items')
         steps = data["example_steps"]
         steps = [steps] if isinstance(steps, str) else steps
-        steps = [required_text({"step": step}, "step") for step in steps]
+        steps = [_STEP_NUMBER.sub("", required_text({"step": step}, "step")) for step in steps]
         if not steps:
             raise ValueError('"example_steps" is empty')
         return Explanation(

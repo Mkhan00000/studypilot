@@ -13,7 +13,7 @@ from typing import Any, Protocol, TypeVar
 
 import openai
 
-from .config import LLMSettings
+from .config import LLMSettings, is_multiuser
 from .errors import (
     BadLLMOutputError,
     InvalidKeyError,
@@ -104,8 +104,10 @@ def missing_key_message(settings: LLMSettings) -> str:
     provider = settings.provider
     if provider.name == "custom":
         return "Set LLM_BASE_URL and LLM_MODEL in your .env file to use a custom server."
-    return (
-        f"No API key found for {provider.label}. Get a free one at {provider.key_url}, then "
+    message = f"No API key found for {provider.label}. Get a free one at {provider.key_url}, then "
+    if is_multiuser():  # visitors of a public site cannot edit its .env file
+        return message + "paste it under “AI model” in the sidebar."
+    return message + (
         f"either paste it under “AI model” in the sidebar or add {provider.key_env}=your-key "
         "to the .env file and restart the app."
     )
