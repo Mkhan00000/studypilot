@@ -77,3 +77,11 @@ def test_long_first_line_is_not_a_heading():
 def test_invalid_settings_are_rejected(size, overlap):
     with pytest.raises(ValueError):
         chunk_pages([Page(1, "text")], "doc", size, overlap)
+
+
+@pytest.mark.parametrize("text", ["梯度下降是一种优化算法。" * 800, "gradientdescentlowerstheloss" * 300])
+def test_text_without_spaces_is_still_split(text):
+    """Counting words alone made one giant chunk that the embedding model cuts off."""
+    chunks = split_text(text, 160, 35)
+    assert len(chunks) > 5 and max(len(chunk) for chunk in chunks) <= 160 * 4 + 50
+    assert chunks[0][-100:] in chunks[1]  # neighbours still overlap
