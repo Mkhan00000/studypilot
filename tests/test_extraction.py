@@ -195,3 +195,21 @@ def test_a_public_site_has_lower_limits(monkeypatch):
     private = config.limits()
     monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
     assert config.limits().files < private.files and config.limits().pages < private.pages
+
+
+def test_a_real_number_at_the_end_of_a_page_is_kept():
+    pdf = extract("a.pdf", make_pdf(["Powers of two\nTwo to the power ten is\n1024", "Logs\nThe log is ten"]))
+    assert pdf.pages[0].text.endswith("1024")
+    deck = extract("a.pptx", make_pptx([("Quiz", ["6 times 7 is", "42"], ""), ("Next", ["text"], "")]))
+    assert deck.pages[0].text.endswith("42")
+
+
+def test_page_numbers_that_do_not_start_at_one_are_removed():
+    pages = [f"Topic {n} content\n{n + 200}" for n in range(1, 6)]  # a chapter from a book
+    assert remove_repeated_lines(pages) == [f"Topic {n} content" for n in range(1, 6)]
+
+
+def test_slides_that_share_a_title_keep_it():
+    slides = [("Gradient Descent", [f"different fact {word}"], "") for word in "abcde"]
+    deck = extract("a.pptx", make_pptx(slides))
+    assert all(page.text.startswith("Gradient Descent\n") for page in deck.pages)

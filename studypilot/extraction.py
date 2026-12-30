@@ -91,7 +91,7 @@ def extract(file_name: str, data: bytes) -> ExtractedDocument:
         raise EmptyFileError(f"“{file_name}” has no pages or slides in it.")
 
     texts = [clean_text(text) for text in raw_pages]
-    texts = remove_repeated_lines(texts)
+    texts = remove_repeated_lines(texts, keep_titles=extension == ".pptx")
     if extension == ".pdf":
         texts = [join_wrapped_lines(text) for text in texts]
     pages = [Page(number, text) for number, text in enumerate(texts, start=1) if text]
@@ -226,7 +226,7 @@ def _shape_lines(shape) -> list[str]:
 _LIGATURES = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0c\x0e-\x1f\x7f\ufffe\uffff\u200b\u200e\u200f\ufeff]")
 _PAGE_NUMBER_LINE = re.compile(
-    r"^\s*(?:page|slide)?\s*\d{1,4}\s*(?:(?:/|of)\s*\d{1,4})?\s*$", re.IGNORECASE
+    r"^\s*(page|slide)?\s*(\d{1,4})\s*(?:(?:/|of)\s*\d{1,4})?\s*$", re.IGNORECASE
 )
 
 
@@ -243,11 +243,12 @@ def clean_text(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def remove_repeated_lines(texts: list[str]) -> list[str]:
-    """Drop page numbers, and headers/footers that repeat on most pages.
+def remove_repeated_lines(texts: list[str], keep_titles: bool = False) -> list[str]:
+    """Drop headers and footers that repeat on most pages, then page numbers.
 
     Left in, a footer such as "COMP3010, Dr Lee" would end up inside every chunk
-    and make unrelated pages look similar to each other.
+    and make unrelated pages look similar to each other. `keep_titles` protects the first
+    line, for slides: five slides called "Gradient Descent" really are about that.
     """
     split_pages = [text.split("\n") for text in texts]
     repeated: set[str] = set()
@@ -255,19 +256,38 @@ def remove_repeated_lines(texts: list[str]) -> list[str]:
         counts: Counter[str] = Counter()
         for lines in split_pages:
             filled = [line for line in lines if line]
-            counts.update(set(filled[:2] + filled[-2:]))  # headers and footers only
+            edges = filled[-2:] if keep_titles else filled[:2] + filled[-2:]
+            counts.update(set(edges))
         repeated = {line for line, count in counts.items() if count > len(texts) * 0.6}
 
     cleaned = []
     for lines in split_pages:
-        # Headers go first: a page number is often hiding directly beneath one.
-        kept = "\n".join(line for line in lines if line not in repeated).strip().split("\n")
-        if _PAGE_NUMBER_LINE.match(kept[0]):
-            kept = kept[1:]
-        if kept and _PAGE_NUMBER_LINE.match(kept[-1]):
-            kept = kept[:-1]
+        title, rest = (lines[:1], lines[1:]) if keep_titles else ([], lines)
+        kept = title + [line for line in rest if line not in repeated]
         cleaned.append(re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip())
-    return cleaned
+    return _remove_page_numbers(cleaned)  # last: a number often hides beneath a header
+
+
+def _remove_page_numbers(texts: list[str]) -> list[str]:
+    """Remove a bare number only if it counts up with the pages.
+
+    A slide can also end in a real number: "6 x 7 is" and then "42". Page numbers give
+    themselves away because number minus position is the same on page after page.
+    """
+    edges = []  # (page position, line position, match) for the first and last lines
+    for index, text in enumerate(texts):
+        lines = text.split("\n")
+        for position in {0, len(lines) - 1}:
+            if match := _PAGE_NUMBER_LINE.match(lines[position]):
+                edges.append((index, position, match))
+    steps = Counter(int(match[2]) - (index + 1) for index, _position, match in edges)
+    steady = {step for step, count in steps.items() if count >= max(2, 0.3 * len(texts))} | {0}
+
+    pages = [text.split("\n") for text in texts]
+    for index, position, match in edges:
+        if match[1] or int(match[2]) - (index + 1) in steady:  # "Page 7", or part of a count
+            pages[index][position] = ""
+    return ["\n".join(lines).strip() for lines in pages]
 
 
 _BULLET = re.compile(r"^(?:[•▪◦‣●○■–*-]|\d{1,2}[.)])\s")
