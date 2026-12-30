@@ -86,3 +86,33 @@ class FakeLLM:
         if callable(reply):
             reply = reply(system, messages)
         return reply if isinstance(reply, str) else json.dumps(reply)
+
+
+def add_smartart(deck_bytes: bytes, lines: list[str]) -> bytes:
+    """Put a SmartArt diagram on the first slide, stored the way PowerPoint stores it."""
+    from pptx.opc.package import Part
+    from pptx.opc.packuri import PackURI
+    from pptx.oxml import parse_xml
+
+    drawing = "http://schemas.openxmlformats.org/drawingml/2006"
+    office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    deck = Presentation(io.BytesIO(deck_bytes))
+    slide = deck.slides[0]
+    points = "".join(
+        f"<dgm:pt><dgm:t><a:p><a:r><a:t>{line}</a:t></a:r></a:p></dgm:t></dgm:pt>" for line in lines
+    )
+    blob = (f'<dgm:dataModel xmlns:dgm="{drawing}/diagram" xmlns:a="{drawing}/main">'
+            f"<dgm:ptLst>{points}</dgm:ptLst></dgm:dataModel>").encode()
+    kind = "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml"
+    part = Part(PackURI("/ppt/diagrams/data1.xml"), kind, deck.part.package, blob)
+    link = slide.part.relate_to(part, f"{office}/diagramData")
+    slide.shapes._spTree.append(parse_xml(
+        '<p:graphicFrame xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+        f'xmlns:a="{drawing}/main" xmlns:r="{office}"><p:nvGraphicFramePr>'
+        '<p:cNvPr id="99" name="Diagram"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>'
+        '<p:xfrm><a:off x="0" y="5000000"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic>'
+        f'<a:graphicData uri="{drawing}/diagram"><dgm:relIds xmlns:dgm="{drawing}/diagram" '
+        f'r:dm="{link}"/></a:graphicData></a:graphic></p:graphicFrame>'))
+    buffer = io.BytesIO()
+    deck.save(buffer)
+    return buffer.getvalue()

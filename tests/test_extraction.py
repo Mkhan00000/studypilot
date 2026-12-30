@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from helpers import make_pdf, make_pptx
+from helpers import add_smartart, make_pdf, make_pptx
 from studypilot import config
 from studypilot.errors import (
     CorruptFileError,
@@ -213,3 +213,8 @@ def test_slides_that_share_a_title_keep_it():
     slides = [("Gradient Descent", [f"different fact {word}"], "") for word in "abcde"]
     deck = extract("a.pptx", make_pptx(slides))
     assert all(page.text.startswith("Gradient Descent\n") for page in deck.pages)
+
+
+def test_smartart_text_is_read():
+    deck = add_smartart(make_pptx([("Training loop", ["Repeat:"], "")]), ["Forward pass", "Backward pass"])
+    assert extract("deck.pptx", deck).pages[0].text == "Training loop\nRepeat:\nForward pass\nBackward pass"

@@ -18,6 +18,8 @@ from pathlib import PurePath
 import pypdfium2 as pdfium
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import qn
 
 from . import config
 from .errors import (
@@ -217,7 +219,22 @@ def _shape_lines(shape) -> list[str]:
         return [" | ".join(cell.text.strip() for cell in row.cells) for row in shape.table.rows]
     if shape.has_text_frame:
         return [paragraph.text for paragraph in shape.text_frame.paragraphs]
-    return []
+    return _smartart_lines(shape)
+
+
+_SMARTART = "{http://schemas.openxmlformats.org/drawingml/2006/diagram}relIds"
+
+
+def _smartart_lines(shape) -> list[str]:
+    """The text of a SmartArt diagram, which PowerPoint keeps in a separate file."""
+    link = next(shape._element.iter(_SMARTART), None)
+    if link is None:
+        return []
+    try:
+        diagram = parse_xml(shape.part.related_part(link.get(qn("r:dm"))).blob)
+    except (KeyError, ValueError, SyntaxError):  # a broken diagram should not lose the slide
+        return []
+    return ["".join(text.text or "" for text in p.iter(qn("a:t"))) for p in diagram.iter(qn("a:p"))]
 
 
 # --- Cleaning ----------------------------------------------------------------
