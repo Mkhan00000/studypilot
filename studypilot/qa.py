@@ -1,0 +1,146 @@
+"""Answer questions from the uploaded material, with citations checked in code (RAG).
+
+The steps: make a follow-up question complete -> retrieve chunks -> ask the model ->
+check every citation -> return the answer, or an honest "not in your material".
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from . import prompts
+from .chunking import Chunk
+from .errors import LLMError
+from .llm import LLM
+from .retrieval import Retriever
+
+HISTORY_TURNS = 3
+MAX_QUESTION_CHARS = 2000
+
+# A checked citation inside an answer looks like ⟦2⟧, meaning citations[2 - 1].
+CITATION_MARK = re.compile(r"⟦(\d+)⟧")
+
+# Accepts [S1], [S1, S3], (S2) and the 【S1】 style that some models prefer.
+_MODEL_CITATION = re.compile(
+    r"\s*[\[(【]\s*(?:sources?\s*)?(S\s?\d+(?:\s*(?:[,;&]|and)+\s*S?\s?\d+)*)[^\])】\n]{0,15}[\])】]",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class Citation:
+    doc_id: str
+    page: int
+    snippet: str
+
+
+@dataclass(frozen=True)
+class Answer:
+    question: str
+    text: str
+    found: bool
+    citations: list[Citation] = field(default_factory=list)
+    closest: list[Citation] = field(default_factory=list)  # shown when nothing was found
+
+
+def answer_question(
+    llm: LLM,
+    retriever: Retriever,
+    question: str,
+    history: list[tuple[str, str]] | None = None,
+) -> Answer:
+    """`history` is a list of earlier (question, answer) pairs, oldest first."""
+    question = question.strip()[:MAX_QUESTION_CHARS]
+    recent = (history or [])[-HISTORY_TURNS:]
+    search_question = make_standalone(llm, recent, question) if recent else question
+
+    hits = retriever.search(search_question)
+    if not hits:
+        return Answer(question, "", found=False)  # clearly unrelated: no need to ask the model
+    chunks = [hit.chunk for hit in hits]
+
+    messages = [{"role": "user", "content": prompts.qa_request(search_question, chunks)}]
+    reply = llm.chat(prompts.QA_SYSTEM, messages)
+    if not is_not_found(reply) and not _cited_numbers(reply, len(chunks)):
+        messages += [
+            {"role": "assistant", "content": reply},
+            {"role": "user", "content": prompts.QA_CITATION_REMINDER},
+        ]
+        reply = llm.chat(prompts.QA_SYSTEM, messages)
+
+    # An answer that still cites nothing cannot be checked, so it is not shown.
+    if is_not_found(reply) or not _cited_numbers(reply, len(chunks)):
+        return Answer(question, "", found=False, closest=passages(chunks[:3]))
+    text, citations = resolve_citations(reply, chunks)
+    return Answer(question, text, found=True, citations=citations)
+
+
+def make_standalone(llm: LLM, history: list[tuple[str, str]], question: str) -> str:
+    """Turn "why is that?" into a full question, because search needs the real words."""
+    try:
+        rewritten = llm.chat(
+            prompts.REWRITE_SYSTEM,
+            [{"role": "user", "content": prompts.rewrite_request(history, question)}],
+            max_tokens=400,
+            temperature=0.0,
+        ).strip().strip('"')
+    except LLMError:
+        return f"{history[-1][0]} {question}"  # good enough to search with
+    usable = 0 < len(rewritten) <= 600 and "\n" not in rewritten
+    return rewritten if usable else f"{history[-1][0]} {question}"
+
+
+def is_not_found(reply: str) -> bool:
+    """True when the reply is a refusal rather than an answer mentioning the token."""
+    normalised = reply.upper().replace(" ", "_").replace("\\", "")
+    return prompts.NOT_FOUND in normalised[:40] or (
+        prompts.NOT_FOUND in normalised and len(reply) < 200
+    )
+
+
+def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citation]]:
+    """Replace [S2] with a mark for a real page. Unknown source numbers are removed."""
+    citations: list[Citation] = []
+    position: dict[tuple[str, int], int] = {}
+
+    def replace(match: re.Match) -> str:
+        marks = []
+        for number in _numbers(match.group(1)):
+            if not 1 <= number <= len(chunks):
+                continue
+            chunk = chunks[number - 1]
+            key = (chunk.doc_id, chunk.page)
+            if key not in position:  # two chunks of one page share a citation
+                citations.append(Citation(chunk.doc_id, chunk.page, chunk.text))
+                position[key] = len(citations)
+            mark = f"⟦{position[key]}⟧"
+            if mark not in marks:
+                marks.append(mark)
+        return (" " + "".join(marks)) if marks else ""
+
+    text = _MODEL_CITATION.sub(replace, reply)
+    text = re.sub(r"(⟦\d+⟧)(?:\s*\1)+", r"\1", text)  # the same mark twice in a row
+    return text.strip(), citations
+
+
+def passages(chunks: list[Chunk]) -> list[Citation]:
+    """One entry per page, for "the closest parts of your material" lists."""
+    seen: dict[tuple[str, int], Citation] = {}
+    for chunk in chunks:
+        seen.setdefault((chunk.doc_id, chunk.page), Citation(chunk.doc_id, chunk.page, chunk.text))
+    return list(seen.values())
+
+
+def plain_text(answer_text: str) -> str:
+    """The answer without citation marks, used as conversation history."""
+    return re.sub(r"\s*⟦\d+⟧", "", answer_text)
+
+
+def _numbers(text: str) -> list[int]:
+    return [int(number) for number in re.findall(r"\d+", text)]
+
+
+def _cited_numbers(reply: str, source_count: int) -> set[int]:
+    found = {n for match in _MODEL_CITATION.finditer(reply) for n in _numbers(match.group(1))}
+    return {number for number in found if 1 <= number <= source_count}

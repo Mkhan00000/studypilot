@@ -1,0 +1,95 @@
+import pytest
+
+from helpers import FakeLLM
+from studypilot.chunking import Chunk
+from studypilot.errors import RateLimitedError
+from studypilot.qa import answer_question, is_not_found, plain_text, resolve_citations
+
+QUESTION = "What does the learning rate set in gradient descent?"
+
+
+def make_chunks(*pages):
+    return [Chunk(f"d-{i}", "d", page, "", f"text {i}") for i, page in enumerate(pages)]
+
+
+def test_answer_cites_the_real_page(retriever, document):
+    llm = FakeLLM("The learning rate sets the step size [S1].")
+    answer = answer_question(llm, retriever, QUESTION)
+    assert answer.found
+    assert answer.text == "The learning rate sets the step size ⟦1⟧."
+    assert (answer.citations[0].doc_id, answer.citations[0].page) == (document.id, 1)
+    assert "[S1]" in llm.calls[0]["messages"][0]["content"]
+
+
+def test_unrelated_question_never_reaches_the_model(retriever):
+    llm = FakeLLM()
+    answer = answer_question(llm, retriever, "Who won the football world cup?")
+    assert not answer.found and llm.calls == []
+
+
+def test_model_can_say_not_found(retriever):
+    answer = answer_question(FakeLLM("NOT_FOUND"), retriever, QUESTION)
+    assert not answer.found
+    assert answer.closest  # the student still sees where to look
+
+
+def test_uncited_answer_gets_one_reminder(retriever):
+    llm = FakeLLM("It sets the step size.", "It sets the step size [S1].")
+    assert answer_question(llm, retriever, QUESTION).found
+    assert len(llm.calls) == 2
+
+
+def test_answer_that_never_cites_is_not_shown(retriever):
+    answer = answer_question(FakeLLM("Trust me.", "Really, trust me."), retriever, QUESTION)
+    assert not answer.found and answer.text == ""
+
+
+def test_invented_source_numbers_do_not_count(retriever):
+    assert not answer_question(FakeLLM("Step size [S99].", "Step size [S42]."), retriever, QUESTION).found
+
+
+def test_follow_up_is_rewritten_before_searching(retriever):
+    llm = FakeLLM("How does the learning rate affect gradient descent?", "It sets the step size [S1].")
+    answer = answer_question(llm, retriever, "how does it affect that?",
+                             history=[("What is gradient descent?", "Small steps downhill.")])
+    assert answer.found and answer.question == "how does it affect that?"
+    assert "Small steps downhill." in llm.calls[0]["messages"][0]["content"]
+    assert "How does the learning rate affect" in llm.calls[1]["messages"][0]["content"]
+
+
+def test_follow_up_still_works_when_rewriting_fails(retriever):
+    llm = FakeLLM(RateLimitedError("slow down"), "Small steps [S1].")
+    assert answer_question(llm, retriever, "why?", history=[("What is gradient descent?", "...")]).found
+
+
+@pytest.mark.parametrize(
+    "reply, expected, pages",
+    [
+        ("A [S1]. B [S2].", "A ⟦1⟧. B ⟦2⟧.", [4, 7]),
+        ("A [S1, S2].", "A ⟦1⟧⟦2⟧.", [4, 7]),
+        ("A [S1][S2].", "A ⟦1⟧ ⟦2⟧.", [4, 7]),
+        ("A (S2).", "A ⟦1⟧.", [7]),
+        ("A 【S1】.", "A ⟦1⟧.", [4]),
+        ("A [S1 and S2].", "A ⟦1⟧⟦2⟧.", [4, 7]),
+        ("A [S9]. B [S1].", "A. B ⟦1⟧.", [4]),  # the invented one disappears
+        ("A [S1][S3].", "A ⟦1⟧.", [4]),  # S1 and S3 are both page 4
+        ("Keep [this] and f(x) alone [S1].", "Keep [this] and f(x) alone ⟦1⟧.", [4]),
+    ],
+)
+def test_citation_formats(reply, expected, pages):
+    text, citations = resolve_citations(reply, make_chunks(4, 7, 4))
+    assert text == expected
+    assert [citation.page for citation in citations] == pages
+
+
+@pytest.mark.parametrize(
+    "reply, expected",
+    [("NOT_FOUND", True), ("not found", True), ("**NOT_FOUND**", True), ("NOT\\_FOUND.", True),
+     ("The step size [S1].", False)],
+)
+def test_not_found_detection(reply, expected):
+    assert is_not_found(reply) is expected
+
+
+def test_plain_text_removes_marks():
+    assert plain_text("A ⟦1⟧⟦2⟧. B ⟦3⟧.") == "A. B."
