@@ -35,10 +35,31 @@ def md(text: str) -> str:
     return re.sub(r"([\\`*_{}\[\]()#+!|<>$~:-])", r"\\\1", text)
 
 
+# Code the AI wrote: a fenced block, or `one line`. The closing rules match Markdown's own,
+# so nothing after the code can pretend to be inside it.
+_CODE = re.compile(
+    r"^```[^\n`]*\n.*?^ {0,3}`{3,}[ \t]*$|(?<![\\`])`[^`\n]+`(?!`)", re.MULTILINE | re.DOTALL
+)
+
+
 def rich_md(text: str) -> str:
-    """Keep the AI's own bold text and lists, but switch off HTML, links and maths."""
-    text = text.replace("<", "&lt;").replace("$", r"\$")
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # links and images -> their text
+    """Keep the AI's own bold text, lists and code, but nothing that loads or hides a link.
+
+    A document can trick the model into writing an image. The browser would fetch it by
+    itself, and the address could carry the student's answer to a stranger. Images, links,
+    HTML and coloured text all need a bracket, so every bracket outside code is escaped.
+    """
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    parts, position = [], 0
+    for code in _CODE.finditer(text):
+        parts += [_escape_prose(text[position : code.start()]), code.group()]
+        position = code.end()
+    return "".join(parts) + _escape_prose(text[position:])
+
+
+def _escape_prose(text: str) -> str:
+    text = re.sub(r"!?\[([^\[\]]*)\]\([^()\s]*\)", r"\1", text)  # an ordinary link -> its text
+    text = re.sub(r"([\\`\[\]<$~])", r"\\\1", text)
     return re.sub(r"^#{1,6}\s*(.+)$", r"**\1**", text, flags=re.MULTILINE)
 
 
