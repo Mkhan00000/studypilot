@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import time
-
 import plotly.graph_objects as go
 import streamlit as st
 
 from studypilot.progress import TopicProgress
 
+from . import state
 from .components import esc
 
 INK, MUTED, GRID, PETROL = "#14282B", "#536A6C", "#E3EAE9", "#0B5C5E"
@@ -21,7 +20,7 @@ def exam_scores(scores: list[dict]) -> None:
     """Score per exam, in order. Only the latest point is labelled; hover shows the rest."""
     numbers = list(range(1, len(scores) + 1))
     details = [
-        f"{time.strftime('%d %b %Y, %H:%M', time.localtime(s['at']))}<br>"
+        f"{state.local_time(s['at']):%d %b %Y, %H:%M}<br>"
         f"{s['difficulty'].capitalize()}, {s['questions']} questions"
         for s in scores
     ]

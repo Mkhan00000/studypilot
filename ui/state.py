@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 import secrets
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 
@@ -85,6 +87,15 @@ def retriever(documents: list[DocumentInfo]) -> Retriever:
 def _retriever(folder: str, doc_ids: tuple[str, ...]) -> Retriever:
     source = Library(Path(folder), _LazyEmbedder())
     return Retriever(source.store(list(doc_ids)), source.embedder)
+
+
+# --- Time ----------------------------------------------------------------------------------
+def local_time(timestamp: float) -> datetime:
+    """The time on the visitor's own clock. A public server usually runs on UTC."""
+    try:
+        return datetime.fromtimestamp(timestamp, ZoneInfo(st.context.timezone))
+    except (TypeError, ValueError, KeyError, OSError):  # the browser did not say, or oddly
+        return datetime.fromtimestamp(timestamp)
 
 
 # --- AI model -------------------------------------------------------------------------------

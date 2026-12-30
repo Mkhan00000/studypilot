@@ -1,7 +1,5 @@
 """Mock exam: set it up, take it, then see the marks. Answers stay hidden until the end."""
 
-import time
-
 import streamlit as st
 
 from studypilot import demo
@@ -88,7 +86,7 @@ def setup(documents) -> None:
         st.subheader("Past exams", anchor=False)
         for exam in past[:10]:
             score = round(100 * exam["earned"] / exam["possible"]) if exam["possible"] else 0
-            when = time.strftime("%d %b, %H:%M", time.localtime(exam["submitted_at"]))
+            when = f"{state.local_time(exam['submitted_at']):%d %b, %H:%M}"
             with st.container(horizontal=True, vertical_alignment="center"):
                 st.markdown(f"**{score}%** &nbsp; {exam['difficulty'].capitalize()}, "
                             f"{plural(len(exam['questions']), 'question')} :gray[on {when}]")

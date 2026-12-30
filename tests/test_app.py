@@ -4,6 +4,8 @@ Streamlit's AppTest runs the real app without a browser. The embedding model and
 language model are replaced with fakes, so these tests are fast and need no key.
 """
 
+from types import SimpleNamespace
+
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
@@ -287,3 +289,15 @@ def test_explain_uses_the_last_thing_the_student_chose(sample):
     assert app.text_area[0].value == "" and app.main.selectbox[0].value == topic
     app.text_area[0].set_value("something new").run()
     assert app.main.selectbox[0].value is None and not app.exception
+
+
+@pytest.mark.parametrize("zone, hour", [("Asia/Karachi", 5), ("Asia/Tokyo", 9), ("UTC", 0)])
+def test_times_follow_the_visitors_clock(monkeypatch, zone, hour):
+    monkeypatch.setattr(state.st, "context", SimpleNamespace(timezone=zone))
+    assert state.local_time(0).hour == hour
+
+
+@pytest.mark.parametrize("zone", [None, "", "Not/AZone", "../secret"])
+def test_an_unknown_time_zone_falls_back_to_the_server_clock(monkeypatch, zone):
+    monkeypatch.setattr(state.st, "context", SimpleNamespace(timezone=zone))
+    assert state.local_time(86_400).year == 1970
