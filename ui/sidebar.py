@@ -70,19 +70,19 @@ def _model_form(settings: config.LLMSettings) -> None:
         f"[Get a free key]({provider.key_url}). It stays in this browser session and is "
         f"never saved.{keep}"
     )
+    st.caption(
+        f"Privacy: your questions and the parts of your files needed to answer them are sent to "
+        f"{provider.label}. Without an AI model, nothing is sent."
+    )
     if st.button("Connect", type="primary", disabled=not key.strip()):
-        st.session_state["llm_provider"] = provider_name
-        st.session_state["llm_key"] = key.strip()
         try:
             with st.spinner("Testing the key"):
-                state.require_llm().chat(
-                    "Reply with the word ready.", [{"role": "user", "content": "Are you ready?"}],
-                    max_tokens=200,
-                )
+                state.test_key(provider_name, key.strip())
         except StudyPilotError as error:
-            del st.session_state["llm_provider"], st.session_state["llm_key"]
-            st.error(md(str(error)))
+            st.error(md(str(error)))  # a key that already works stays connected
         else:
+            st.session_state["llm_provider"] = provider_name
+            st.session_state["llm_key"] = key.strip()
             st.rerun()
     if st.session_state.get("llm_key") and st.button("Disconnect"):
         del st.session_state["llm_provider"], st.session_state["llm_key"]

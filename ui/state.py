@@ -105,6 +105,8 @@ def llm() -> LLM | None:
     return st.session_state["_llm"]
 
 
-def require_llm() -> LLM:
-    """The model, or a MissingKeyError that explains how to connect one."""
-    return llm() or OpenAICompatibleLLM(llm_settings())
+def test_key(provider_name: str, key: str) -> None:
+    """Make one tiny request. Raises a clear error if the key does not work."""
+    model = OpenAICompatibleLLM(config.get_llm_settings(provider_name, key))
+    model.chat("Reply with the word ready.", [{"role": "user", "content": "Are you ready?"}],
+               max_tokens=200)

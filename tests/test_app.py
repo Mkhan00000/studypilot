@@ -258,3 +258,22 @@ def test_a_failed_question_can_be_tried_again(sample, monkeypatch):
     button(app, "Try again").click().run()
     assert not app.error and "small steps" in words(app)
     assert not any(b.label == "Try again" for b in app.button)
+
+
+def test_a_wrong_new_key_does_not_remove_the_working_one(sample, monkeypatch):
+    class Service:
+        def __init__(self, settings):
+            self.key = settings.api_key
+
+        def chat(self, *args, **options):
+            if self.key != "good-key":
+                raise InvalidKeyError("Groq rejected the API key.")
+            return "ready"
+
+    monkeypatch.setattr(state, "OpenAICompatibleLLM", Service)
+    app = open_page("material")
+    for key in ("good-key", "wrong-key"):
+        app.sidebar.text_input[0].set_value(key).run()
+        button(app, "Connect").click().run()
+    assert "rejected" in app.error[0].value and app.session_state["llm_key"] == "good-key"
+    assert "are sent to Groq" in words(app)
