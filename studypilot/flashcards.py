@@ -42,8 +42,8 @@ def generate_flashcards(
             "doc_id": chunk.doc_id,
             "page": chunk.page,
             "topic": topic_of(chunk.doc_id, chunk.page),
-            "front": required_text(raw, "front"),
-            "back": required_text(raw, "back"),
+            "front": required_text(raw, "front", chunk),
+            "back": required_text(raw, "back", chunk),
         }
 
     return generate_in_batches(
@@ -66,6 +66,15 @@ def after_review(box: int, knew: bool, now: float) -> tuple[int, float]:
     """The card's new box and the time it should come back."""
     new_box = min(box + 1, LAST_BOX) if knew else 1
     return new_box, now + BOX_WAIT[new_box]
+
+
+def after_early_review(card: dict, knew: bool, now: float) -> tuple[int, float]:
+    """For extra practice before a card is due.
+
+    Knowing a card early proves little, so its schedule stays the same. Missing it still
+    sends it back to box 1.
+    """
+    return (card["box"], card["due_at"]) if knew else after_review(card["box"], False, now)
 
 
 def due_cards(cards: list[dict], now: float) -> list[dict]:

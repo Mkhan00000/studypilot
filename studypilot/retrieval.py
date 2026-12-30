@@ -59,7 +59,9 @@ def reciprocal_rank_fusion(rankings: list[tuple[np.ndarray, float]], k: int = 60
     return fused
 
 
-def spread_sample(chunks: list[Chunk], max_words: int, offset: int = 0) -> list[Chunk]:
+def spread_sample(
+    chunks: list[Chunk], max_words: int, offset: int = 0, max_chunks: int | None = None
+) -> list[Chunk]:
     """Pick chunks evenly across a document, within a word budget.
 
     Used to write exams and flashcards about the whole lecture instead of only its
@@ -69,6 +71,7 @@ def spread_sample(chunks: list[Chunk], max_words: int, offset: int = 0) -> list[
         return []
     average_words = sum(len(chunk.text.split()) for chunk in chunks) / len(chunks)
     count = max(1, min(len(chunks), int(max_words / max(average_words, 1))))
+    count = min(count, max_chunks or count)
     step = len(chunks) / count
     picked = {(int(i * step) + offset) % len(chunks) for i in range(count)}
 

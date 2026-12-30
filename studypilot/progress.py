@@ -51,7 +51,8 @@ class TopicProgress:
         """Why this is on the weak list, in words."""
         parts = []
         if self.possible and self.earned < self.possible:
-            parts.append(f"{self.earned:g} of {self.possible:g} exam points")
+            word = "point" if self.possible == 1 else "points"
+            parts.append(f"{self.earned:g} of {self.possible:g} exam {word}")
         missed = self.cards_reviewed - self.cards_known
         if missed:
             parts.append(f"{missed} of {self.cards_reviewed} flashcards missed")

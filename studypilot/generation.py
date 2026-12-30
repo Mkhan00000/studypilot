@@ -20,7 +20,8 @@ from .retrieval import spread_sample
 T = TypeVar("T")
 
 BATCH_SIZE = 5
-CONTEXT_WORDS = 900  # about 1,300 tokens of lecture text per batch
+SPARE_SOURCES = 2  # extra chunks per batch, in case one is only a title slide
+CONTEXT_WORDS = 1100  # about 1,600 tokens of lecture text per batch, at most
 
 TopicOf = Callable[[str, int], str]  # (doc_id, page) -> topic name
 
@@ -48,19 +49,30 @@ def generate_in_batches(
     labels = list(existing_labels or [])
     seen = {normalise_label(label) for label in labels}
     items: list[T] = []
+    reserve: list[T] = []  # good items that reuse a source, kept only to fill gaps
+    used_chunks: set[str] = set()
     offset = rng.randrange(max(len(chunks), 1))
     last_error: LLMError | None = None
 
+    def keep(item: T) -> None:
+        items.append(item)
+        labels.append(label_of(item))
+        on_progress(len(items))
+
     for _round in range(-(-count // BATCH_SIZE) + 2):  # two spare rounds for replacements
-        missing = count - len(items)
+        fresh = [chunk for chunk in chunks if chunk.id not in used_chunks]
+        # A short document runs out of new places to ask about, and then repeats are fine.
+        missing = count - len(items) - (0 if fresh else len(reserve))
         if missing <= 0:
             break
-        sample = spread_sample(chunks, CONTEXT_WORDS, offset)
+        ask = min(missing, BATCH_SIZE)
+        sample = spread_sample(
+            fresh or chunks, CONTEXT_WORDS, offset, max_chunks=ask + SPARE_SOURCES
+        )
         rng.shuffle(sample)  # models favour the first sources, so vary which come first
         offset += 1
-        ask = min(missing, BATCH_SIZE)
 
-        def parse(data: dict, sample=sample) -> list[T]:
+        def parse(data: dict, sample=sample) -> list[tuple[Chunk, T]]:
             return _parse_items(data, list_key, sample, parse_item, label_of, seen)
 
         try:
@@ -69,26 +81,31 @@ def generate_in_batches(
             last_error = error
             continue
         except LLMError as error:
-            if items:  # for example a rate limit: keep what we already have
+            if items or reserve:  # for example a rate limit: keep what we already have
                 break
             raise error
-        for item in batch[:missing]:
-            items.append(item)
-            labels.append(label_of(item))
+        for chunk, item in batch:
             seen.add(normalise_label(label_of(item)))
-        on_progress(len(items))
+            if chunk.id in used_chunks or len(items) >= count:
+                reserve.append(item)
+            else:
+                used_chunks.add(chunk.id)
+                keep(item)
 
+    for item in reserve[: count - len(items)]:
+        keep(item)
     if not items:
         raise last_error or BadLLMOutputError("The AI model produced nothing usable. Try again.")
     return items
 
 
-def _parse_items(data, list_key, sample, parse_item, label_of, seen) -> list:
+def _parse_items(data, list_key, sample, parse_item, label_of, seen) -> list[tuple]:
     """Keep the good items. Complain to the model only if every one of them is bad."""
     good, problems, new_labels = [], [], set()
     for raw in data[list_key]:
         try:
-            item = parse_item(raw, source_chunk(raw.get("source"), sample))
+            chunk = source_chunk(raw.get("source"), sample)
+            item = parse_item(raw, chunk)
         except (ValueError, KeyError, TypeError, AttributeError) as problem:
             problems.append(str(problem))
             continue
@@ -97,7 +114,7 @@ def _parse_items(data, list_key, sample, parse_item, label_of, seen) -> list:
             problems.append("a repeated item")
             continue
         new_labels.add(label)
-        good.append(item)
+        good.append((chunk, item))
     if not good:
         raise ValueError("; ".join(problems[:3]) or f'"{list_key}" is empty')
     return good
@@ -111,12 +128,20 @@ def source_chunk(source, sample: list[Chunk]) -> Chunk:
     return sample[int(match.group()) - 1]
 
 
-def required_text(raw: dict, key: str) -> str:
-    """A non-empty string with any leaked source marks such as [S1] removed."""
+def required_text(raw: dict, key: str, chunk: Chunk | None = None) -> str:
+    """A non-empty string, with leaked source names such as [S1] tidied away.
+
+    The student never sees source numbers, so "as S1 says" would only confuse them. A bare
+    "S1" is left alone when the lecture itself uses that term.
+    """
     value = raw[key]
     if not isinstance(value, str | int | float):
         raise ValueError(f'"{key}" must be text')
-    text = re.sub(r"\s*[\[(【]\s*S\d+(?:\s*,\s*S\d+)*\s*[\])】]", "", str(value)).strip()
+    text = re.sub(r"\s*[\[(【]\s*S\d+(?:\s*,\s*S\d+)*\s*[\])】]", "", str(value))
+    if chunk is not None and not re.search(r"\bS\d+\b", chunk.text):
+        text = re.sub(r"(^|[.!?]\s+)(?:[Tt]he\s+)?(?:[Ss]ource\s+)?S\d{1,2}\b", r"\1The lecture", text)
+        text = re.sub(r"\b(?:the\s+)?(?:source\s+)?S\d{1,2}\b", "the lecture", text)
+    text = text.strip()
     if not text:
         raise ValueError(f'"{key}" is empty')
     return text

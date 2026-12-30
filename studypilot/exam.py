@@ -78,8 +78,8 @@ def generate_exam(
 
 
 def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -> Question:
-    options = [required_text({"option": option}, "option") for option in raw["options"]]
-    answer = required_text(raw, "answer")
+    options = [required_text({"option": option}, "option", chunk) for option in raw["options"]]
+    answer = required_text(raw, "answer", chunk)
     correct = _find_answer(answer, options)
     options = _strip_letters(options)
     if len(options) != 4 or len({option.lower() for option in options}) != 4:
@@ -93,15 +93,15 @@ def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -
         doc_id=chunk.doc_id,
         page=chunk.page,
         topic=topic_of(chunk.doc_id, chunk.page),
-        question=required_text(raw, "question"),
-        explanation=required_text(raw, "explanation"),
+        question=required_text(raw, "question", chunk),
+        explanation=required_text(raw, "explanation", chunk),
         options=options,
         correct=options.index(right_option),
     )
 
 
 def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -> Question:
-    points = [required_text({"point": point}, "point") for point in raw["key_points"]]
+    points = [required_text({"point": point}, "point", chunk) for point in raw["key_points"]]
     if not points:
         raise ValueError('"key_points" is empty')
     return Question(
@@ -109,9 +109,9 @@ def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random)
         doc_id=chunk.doc_id,
         page=chunk.page,
         topic=topic_of(chunk.doc_id, chunk.page),
-        question=required_text(raw, "question"),
-        explanation=required_text(raw, "explanation"),
-        model_answer=required_text(raw, "model_answer"),
+        question=required_text(raw, "question", chunk),
+        explanation=required_text(raw, "explanation", chunk),
+        model_answer=required_text(raw, "model_answer", chunk),
         key_points=points[:4],
     )
 

@@ -37,7 +37,7 @@ def test_wrong_answers_create_a_weak_area_with_exact_pages(database, document):
     assert [t.topic for t in overview.weak_areas] == ["Decision Trees"]
     weak = overview.weak_areas[0]
     assert weak.pages_to_revise == [3]
-    assert weak.reason == "0 of 1 exam points"
+    assert weak.reason == "0 of 1 exam point"
     assert [score["percent"] for score in overview.exam_scores] == [0, 100]
 
 

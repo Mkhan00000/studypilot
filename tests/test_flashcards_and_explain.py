@@ -10,6 +10,7 @@ from studypilot.explain import explain
 from studypilot.flashcards import (
     BOX_WAIT,
     DAY,
+    after_early_review,
     after_review,
     card_level,
     due_cards,
@@ -138,3 +139,9 @@ def test_too_few_check_questions_are_requested_again():
 def test_blank_input_is_rejected():
     with pytest.raises(ValueError):
         explain(FakeLLM(), "   ")
+
+
+def test_early_practice_does_not_speed_up_the_schedule():
+    waiting = card(1, due_at=9000, box=3)
+    assert after_early_review(waiting, True, now=100) == (3, 9000)
+    assert after_early_review(waiting, False, now=100) == (1, 100 + BOX_WAIT[1])

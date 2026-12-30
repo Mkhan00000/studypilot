@@ -7,6 +7,7 @@ unavailable, a keyword check is used instead and the mark is labelled as an esti
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass
 
 from . import prompts
@@ -67,12 +68,16 @@ def grade_mcq(question: Question, answer: int | None) -> Result:
 def grade_short_answers(
     pairs: list[tuple[Question, str]], llm: LLM | None = None
 ) -> list[Result]:
+    marked: dict[int, Result] = {}
     if llm is not None:
         try:
-            return _grade_with_model(pairs, llm)
+            _grade_with_model(pairs, llm, marked)
         except LLMError:
             pass  # the student still deserves a mark: use the keyword check below
-    return [_grade_with_keywords(question, answer) for question, answer in pairs]
+    return [
+        marked.get(number) or _grade_with_keywords(question, answer)
+        for number, (question, answer) in enumerate(pairs, start=1)
+    ]
 
 
 def points_for(covered: list[bool]) -> float:
@@ -101,32 +106,52 @@ def topic_rows(questions: list[Question], results: list[Result]) -> list[dict]:
     ]
 
 
-def _grade_with_model(pairs: list[tuple[Question, str]], llm: LLM) -> list[Result]:
+def _grade_with_model(
+    pairs: list[tuple[Question, str]], llm: LLM, marked: dict[int, Result]
+) -> None:
+    """Fill `marked` with question number -> result.
+
+    Good results are kept even if another one in the same reply is broken: when asked to
+    correct a reply, models often send back only the corrected part.
+    """
     items = [
         (number, question.question, question.key_points, answer)
         for number, (question, answer) in enumerate(pairs, start=1)
     ]
 
-    def parse(data: dict) -> list[Result]:
+    def parse(data: dict) -> None:
+        problems = []
         by_id = {int(item["id"]): item for item in data["results"]}
-        marked = []
-        for number, (question, _answer) in enumerate(pairs, start=1):
-            if number not in by_id:
-                raise ValueError(f"the result for id {number} is missing")
-            covered = by_id[number]["covered"]
-            if len(covered) != len(question.key_points) or not all(
-                isinstance(value, bool) for value in covered
-            ):
-                raise ValueError(
-                    f'"covered" for id {number} needs {len(question.key_points)} true/false values'
-                )
-            feedback = str(by_id[number].get("feedback", "")).strip()
-            marked.append(Result(points_for(covered), SHORT_POINTS, feedback, covered))
-        return marked
+        for number, (question, answer) in enumerate(pairs, start=1):
+            if number in marked:
+                continue
+            try:
+                marked[number] = _read_marks(by_id[number], question, answer)
+            except KeyError as missing:
+                problems.append(f"id {number} has no {missing}")
+            except (ValueError, TypeError, AttributeError) as problem:
+                problems.append(f"id {number}: {problem}")
+        if problems:
+            raise ValueError("; ".join(problems))
 
-    return chat_json(
-        llm, prompts.GRADING_SYSTEM, prompts.grading_request(items), parse, temperature=0.0
-    )
+    chat_json(llm, prompts.GRADING_SYSTEM, prompts.grading_request(items), parse, temperature=0.0)
+
+
+def _read_marks(item: dict, question: Question, answer: str) -> Result:
+    points = item["points"]
+    if len(points) != len(question.key_points):
+        raise ValueError(f'"points" needs exactly {len(question.key_points)} entries')
+    covered = []
+    for point, key_point in zip(points, question.key_points):
+        if not isinstance(point["covered"], bool):
+            raise ValueError('"covered" must be true or false')
+        # The model's claim counts only if the words it quotes are really in the answer.
+        # It also sometimes overlooks a point the student clearly made, so stating the
+        # point in the same words always earns the credit.
+        proven = point["covered"] and is_quoted(str(point.get("evidence", "")), answer)
+        covered.append(proven or states_exactly(answer, key_point))
+    feedback = str(item.get("feedback", "")).strip()
+    return Result(points_for(covered), SHORT_POINTS, feedback, covered)
 
 
 def _grade_with_keywords(question: Question, answer: str) -> Result:
@@ -139,6 +164,22 @@ def _grade_with_keywords(question: Question, answer: str) -> Result:
         covered,
         estimated=True,
     )
+
+
+def is_quoted(evidence: str, answer: str) -> bool:
+    """Do at least half of the quoted words really come from the student's answer?"""
+    quoted = set(tokenize(evidence))
+    return bool(quoted) and len(quoted & set(tokenize(answer))) / len(quoted) >= 0.5
+
+
+_NEGATION = re.compile(r"\b(?:not|no|never|without|cannot)\b|n['’]t\b", re.IGNORECASE)
+
+
+def states_exactly(answer: str, key_point: str) -> bool:
+    """Every important word of the key point is there, and nothing is being denied."""
+    needed = set(tokenize(key_point))
+    denied = bool(_NEGATION.search(answer)) != bool(_NEGATION.search(key_point))
+    return len(needed) >= 2 and needed <= set(tokenize(answer)) and not denied
 
 
 def mentions(answer: str, key_point: str) -> bool:
