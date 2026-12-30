@@ -14,6 +14,7 @@ from studypilot import config
 from studypilot.embeddings import LocalEmbedder
 from studypilot.library import DocumentInfo, Library
 from studypilot.llm import LLM, OpenAICompatibleLLM
+from studypilot.quota import HourlyQuota, SharedLLM
 from studypilot.retrieval import Retriever
 from studypilot.storage import Database
 
@@ -122,7 +123,15 @@ def llm() -> LLM | None:
     if st.session_state.get("_llm_settings") != settings:
         st.session_state["_llm"] = OpenAICompatibleLLM(settings)
         st.session_state["_llm_settings"] = settings
-    return st.session_state["_llm"]
+    model = st.session_state["_llm"]
+    if config.is_multiuser() and not st.session_state.get("llm_key"):
+        return SharedLLM(model, _shared_quota(), workspace().name)  # the site owner's key
+    return model
+
+
+@st.cache_resource
+def _shared_quota() -> HourlyQuota:
+    return HourlyQuota(config.SHARED_REQUESTS_PER_VISITOR, config.SHARED_REQUESTS_TOTAL)
 
 
 def test_key(provider_name: str, key: str) -> None:

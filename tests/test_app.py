@@ -350,3 +350,19 @@ def test_deleting_a_file_leaves_nothing_behind(sample, workspace, monkeypatch):
     assert database.rows("SELECT * FROM chat") == database.rows("SELECT * FROM cards") == []
     demo.add_sample(Library(workspace / "docs", FakeEmbedder()), database, SAMPLE)
     assert state._retriever(str(workspace / "docs"), (sample.id,)) is not first_load
+
+
+def test_only_the_owners_key_is_rationed_on_a_public_site(workspace, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "owner-key")
+    kinds = []
+    real = state.llm
+    monkeypatch.setattr(state, "llm", lambda: kinds.append(type(real()).__name__) or real())
+    open_page("ask")
+    monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
+    demo_visitor = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=30).run()
+    demo_visitor.switch_page("views/explain.py").run()
+    own_key = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=30)
+    own_key.session_state["llm_provider"], own_key.session_state["llm_key"] = "groq", "own-key"
+    own_key.run().switch_page("views/explain.py").run()
+    assert set(kinds) == {"OpenAICompatibleLLM", "SharedLLM"}
+    assert kinds[-1] == "OpenAICompatibleLLM"

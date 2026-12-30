@@ -164,3 +164,8 @@ PUBLIC_LIMITS = Limits(pages=300, words=120_000, files=10)
 
 def limits() -> Limits:
     return PUBLIC_LIMITS if is_multiuser() else PRIVATE_LIMITS
+
+
+# Requests per hour with the site owner's key on a public site. A 7-question exam uses about 3.
+SHARED_REQUESTS_PER_VISITOR = 40
+SHARED_REQUESTS_TOTAL = 200
