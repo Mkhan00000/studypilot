@@ -51,10 +51,10 @@ Get a free key from [Groq](https://console.groq.com/keys), open `.env` and paste
 **3. Start the app**
 
 ```powershell
-streamlit run app.py
+streamlit run app.py --server.address localhost
 ```
 
-The app opens at http://localhost:8501. The first upload downloads a small search model (about 65 MB), once only.
+The app opens at http://localhost:8501. The `localhost` part keeps it private: without it, others on the same Wi-Fi could open your app too. The first upload downloads a small search model (about 65 MB), once only.
 
 If PowerShell blocks the activate line, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first. It only affects that window.
 

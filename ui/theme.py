@@ -19,7 +19,11 @@ h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
 .stMarkdownBadge { font-weight: 600; border-radius: 4px; padding: 0.05em 0.4em; }
 
 [data-testid="stCaptionContainer"] { color: var(--muted); opacity: 1; }
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #C9DBD8; }
+/* The "AI model" box belongs to the dark sidebar but is drawn outside it. */
+[data-testid="stPopoverBody"] { color: #EAF3F1; }
+[data-testid="stPopoverBody"] [data-testid="stBaseButton-primary"]:not(:disabled) { color: #0E3233; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] { color: #C9DBD8; }
 
 /* Sidebar brand and links */
 .st-key-nav { margin: 0.6rem 0 0.8rem; }
