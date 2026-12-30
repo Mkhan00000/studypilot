@@ -1,0 +1,145 @@
+import pytest
+
+from helpers import make_pdf, make_pptx
+from studypilot import config
+from studypilot.errors import (
+    CorruptFileError,
+    EmptyFileError,
+    FileTooLargeError,
+    NoTextError,
+    ProtectedFileError,
+    UnsupportedFileError,
+)
+from studypilot.extraction import clean_text, extract, join_wrapped_lines, remove_repeated_lines
+
+
+def test_pdf_keeps_page_numbers():
+    document = extract("notes.pdf", make_pdf(["Alpha topic here", "Beta topic here", "Gamma topic here"]))
+    assert [page.number for page in document.pages] == [1, 2, 3]
+    assert "Beta" in document.pages[1].text
+    assert document.unit == "page"
+
+
+def test_blank_page_does_not_shift_later_page_numbers():
+    document = extract("notes.pdf", make_pdf(["First page text", "", "Third page text"]))
+    assert [page.number for page in document.pages] == [1, 3]
+    assert document.total_pages == 3
+    assert document.pages_without_text == 1
+
+
+def test_pptx_reads_title_first_then_body_then_notes():
+    document = extract("deck.pptx", make_pptx([("Neurons", ["Weights", "Bias"], "Explain slowly")]))
+    text = document.pages[0].text
+    assert document.unit == "slide"
+    assert text.index("Neurons") < text.index("Weights") < text.index("Bias") < text.index("Explain slowly")
+
+
+def test_sample_deck_includes_table_contents():
+    path = config.SAMPLE_DIR / "Neural Networks Basics.pptx"
+    document = extract(path.name, path.read_bytes())
+    assert document.total_pages == 10
+    assert "Momentum plus RMSProp" in document.pages[6].text
+
+
+def test_sample_pdf_has_one_topic_per_page_and_no_footer():
+    path = config.SAMPLE_DIR / "Machine Learning Foundations.pdf"
+    document = extract(path.name, path.read_bytes())
+    assert document.total_pages == 8
+    assert document.pages[3].text.startswith("Gradient Descent")
+    assert all("Lecture Notes" not in page.text for page in document.pages)
+    assert not document.pages[2].text.rstrip().endswith("Page 3")
+
+
+def test_summary_numbers():
+    document = extract("notes.pdf", make_pdf(["one two three four five"]))
+    assert document.word_count == 5
+    assert document.reading_minutes == 1  # never shows "0 minutes"
+
+
+@pytest.mark.parametrize(
+    "name, data, error",
+    [
+        ("notes.pdf", b"", EmptyFileError),
+        ("notes.pdf", b"this is not a pdf", CorruptFileError),
+        ("deck.pptx", b"this is not a pptx", CorruptFileError),
+        ("deck.pptx", b"\xd0\xcf\x11\xe0" + b"\x00" * 600, ProtectedFileError),
+        ("essay.docx", b"anything", UnsupportedFileError),
+        ("old.ppt", b"anything", UnsupportedFileError),
+        ("no_extension", b"anything", UnsupportedFileError),
+    ],
+)
+def test_bad_files_raise_clear_errors(name, data, error):
+    with pytest.raises(error) as caught:
+        extract(name, data)
+    assert len(str(caught.value)) > 20  # a real sentence, not a code
+
+
+def test_truncated_real_files_are_reported_as_corrupt():
+    pptx = make_pptx([("Title", ["Body"], "")])
+    with pytest.raises(CorruptFileError):
+        extract("deck.pptx", pptx[: len(pptx) // 2])
+
+
+def test_zip_that_is_not_a_presentation_is_corrupt():
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("hello.txt", "hi")
+    with pytest.raises(CorruptFileError):
+        extract("deck.pptx", buffer.getvalue())
+
+
+def test_password_protected_pdf():
+    with pytest.raises(ProtectedFileError):
+        extract("secret.pdf", make_pdf(["hidden"], password="abc"))
+
+
+def test_file_with_no_text():
+    with pytest.raises(NoTextError):
+        extract("scan.pdf", make_pdf(["", ""]))
+
+
+def test_presentation_with_no_slides():
+    with pytest.raises(EmptyFileError):
+        extract("deck.pptx", make_pptx([]))
+
+
+def test_file_too_large(monkeypatch):
+    monkeypatch.setattr(config, "MAX_FILE_MB", 0)
+    with pytest.raises(FileTooLargeError):
+        extract("notes.pdf", b"x")
+
+
+def test_clean_text_repairs_common_damage():
+    assert clean_text("gradi-\nent descent") == "gradient descent"
+    assert clean_text("ef\ufb01cient") == "efficient"
+    assert clean_text("a   b\t c") == "a b c"
+    assert clean_text("one\n\n\n\n\ntwo") == "one\n\ntwo"
+    assert clean_text("x² + y²") == "x² + y²"  # maths must survive cleaning
+
+
+def test_repeated_headers_removed_but_real_content_kept():
+    pages = [f"COMP3010 Lecture\nTopic {n} content\n{n}" for n in range(1, 6)]
+    assert remove_repeated_lines(pages) == [f"Topic {n} content" for n in range(1, 6)]
+
+
+def test_short_documents_keep_repeated_lines():
+    pages = ["Same\nA", "Same\nB"]  # too few pages to be sure it is a header
+    assert remove_repeated_lines(pages) == pages
+
+
+def test_page_number_under_a_header_is_removed():
+    pages = [f"COMP3010 Lecture\nPage {n}\nTopic {n} content" for n in range(1, 6)]
+    assert remove_repeated_lines(pages)[2] == "Topic 3 content"
+
+
+def test_wrapped_pdf_lines_are_joined_but_bullets_and_titles_are_not():
+    text = "Gradient Descent\nThe agent takes actions in an environment and it then receives\nrewards.\n• First bullet\n• Second bullet"
+    assert join_wrapped_lines(text).split("\n") == [
+        "Gradient Descent",
+        "The agent takes actions in an environment and it then receives rewards.",
+        "• First bullet",
+        "• Second bullet",
+    ]
