@@ -84,6 +84,9 @@ def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -
     options = _strip_letters(options)
     if len(options) != 4 or len({option.lower() for option in options}) != 4:
         raise ValueError("each question needs exactly 4 different options")
+    if any(_REFERS_TO_OPTIONS.match(option) for option in options):
+        raise ValueError('options such as "Both A and B" are not allowed, because options are shuffled')
+    explanation = _name_options(required_text(raw, "explanation", chunk.text), options)
 
     # Models put the right answer in the same place too often, so shuffle here.
     right_option = options[correct]
@@ -94,7 +97,7 @@ def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -
         page=chunk.page,
         topic=topic_of(chunk.doc_id, chunk.page),
         question=required_text(raw, "question", chunk.text),
-        explanation=required_text(raw, "explanation", chunk.text),
+        explanation=explanation,
         options=options,
         correct=options.index(right_option),
     )
@@ -117,6 +120,21 @@ def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random)
 
 
 _LETTER = re.compile(r"^\s*\(?([A-Da-d])[).:]\s*")
+# "Both A and B", "A and C are correct", "All of the above"
+_REFERS_TO_OPTIONS = re.compile(
+    r"^(?:(?i:both|neither|either|only|options?)\s+)*\(?[A-D]\)?(?:\s*,\s*\(?[A-D]\)?)*,?\s*(?:and|or|nor|&)\s*"
+    r"\(?[A-D]\)?(?:\s+(?:is|are)\s+(?:both\s+)?(?:correct|true|right))?\.?$"
+    r"|^(?i:all|none|both|neither|any)\s+(?i:of\s+)?(?i:the|these)\s*(?i:above|options|answers)?\.?$"
+)
+
+
+def _name_options(explanation: str, options: list[str]) -> str:
+    """Replace "option B" with the option's words, because shuffling moves the letters."""
+    return re.sub(
+        r"\b(?i:option|answer|choice)\s+\(?([A-D])\)?(?!\w)",
+        lambda match: f"“{options['ABCD'.index(match[1])].rstrip('.')}”",
+        explanation,
+    )
 
 
 def _strip_letters(options: list[str]) -> list[str]:

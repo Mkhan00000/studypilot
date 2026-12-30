@@ -270,3 +270,23 @@ def test_names_like_s3_in_the_lecture_stay_in_questions():
     llm = FakeLLM({"questions": [raw_mcq(1, question="What does Simple Storage Service (S_3) keep [S1]?")]})
     question = generate_exam(llm, chunks, topic_of, mcq_count=1, short_count=0, difficulty="easy")[0]
     assert question.question == "What does Simple Storage Service (S3) keep?"
+
+
+@pytest.mark.parametrize("option", ["Both A and B", "A and C are correct", "Neither A nor B", "A, B and C",
+                                    "All of the above", "None of these"])
+def test_options_that_point_at_other_options_are_refused(option):
+    bad = raw_mcq(1, options=["w", "x", "y", option])
+    llm = FakeLLM({"questions": [bad]}, {"questions": [raw_mcq(2)]})
+    assert build(llm)[0].question == "Question 2?"
+
+
+def test_ordinary_options_with_letters_are_allowed():
+    options = ["A and B are independent events", "Both a mean and a variance", "All of the weights", "D"]
+    question = build(FakeLLM({"questions": [raw_mcq(1, options=options, answer="All of the weights")]}))[0]
+    assert question.options[question.correct] == "All of the weights"
+
+
+def test_explanations_name_options_by_their_words():
+    explanation = "Option C is right. Option (B) is tempting."
+    question = build(FakeLLM({"questions": [raw_mcq(1, explanation=explanation)]}))[0]
+    assert question.explanation == "“y” is right. “x” is tempting."
