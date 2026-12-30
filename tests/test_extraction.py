@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from helpers import make_pdf, make_pptx
@@ -143,3 +145,12 @@ def test_wrapped_pdf_lines_are_joined_but_bullets_and_titles_are_not():
         "• First bullet",
         "• Second bullet",
     ]
+
+
+def test_many_pdfs_can_be_read_at_the_same_time():
+    """Without a lock this does not fail politely: PDFium ends the whole program."""
+    files = {n: make_pdf([f"Lecture {n} part {i}\nSome words here" for i in range(40)]) for n in range(6)}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        documents = list(pool.map(lambda n: extract(f"{n}.pdf", files[n % 6]), range(18)))
+    for n, document in enumerate(documents):
+        assert document.pages[39].text.startswith(f"Lecture {n % 6} part 39")

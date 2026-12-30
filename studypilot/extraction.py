@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import math
 import re
+import threading
 import zipfile
 from collections import Counter
 from dataclasses import dataclass
@@ -30,6 +31,10 @@ from .errors import (
 
 MAX_UNZIPPED_MB = 500
 NOTES_LABEL = "Speaker notes:"
+
+# PDFium crashes the whole program when two threads use it at once, and Streamlit gives
+# every visitor a thread of their own. So PDFs are read one at a time.
+_PDFIUM_LOCK = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -106,6 +111,11 @@ def extract(file_name: str, data: bytes) -> ExtractedDocument:
 
 # --- PDF -------------------------------------------------------------------
 def _read_pdf(file_name: str, data: bytes) -> list[str]:
+    with _PDFIUM_LOCK:
+        return _read_pdf_pages(file_name, data)
+
+
+def _read_pdf_pages(file_name: str, data: bytes) -> list[str]:
     try:
         pdf = pdfium.PdfDocument(data)
     except pdfium.PdfiumError as error:
