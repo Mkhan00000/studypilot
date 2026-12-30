@@ -64,8 +64,9 @@ def upload_box() -> None:
 
 
 def samples(documents: list[DocumentInfo]) -> None:
-    owned = {document.name for document in documents}
-    missing = {name: about for name, about in demo.SAMPLES.items() if name not in owned}
+    owned = {document.id for document in documents}
+    missing = {name: about for name, about in demo.SAMPLES.items()
+               if demo.sample_id(name) not in owned}
     if not missing:
         return
     st.markdown("**No file to hand? Open a sample lecture.**")

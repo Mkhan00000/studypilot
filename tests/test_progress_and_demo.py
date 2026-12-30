@@ -173,3 +173,13 @@ def test_a_database_from_version_1_still_opens(tmp_path):
     database = Database(path)
     database.log_question("new question", True, [], ["d"])
     assert [q["doc_ids"] for q in database.questions()] == [[], ["d"]]
+
+
+def test_a_students_file_with_a_samples_name_is_not_the_sample(library):
+    own = library.add("Machine Learning Foundations.pdf", make_pdf(["My notes\nSomething else."]))
+    assert demo.demo_questions([own]) == []
+
+
+def test_files_with_the_same_name_can_be_told_apart(library):
+    names = [library.add("week 1.pdf", make_pdf([f"Version {n}\nSome text."])).name for n in range(3)]
+    assert names == ["week 1.pdf", "week 1 (2).pdf", "week 1 (3).pdf"]

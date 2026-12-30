@@ -12,7 +12,7 @@ import json
 import shutil
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import config
@@ -54,6 +54,20 @@ class DocumentInfo:
         return f"slide {page}" if self.unit == "slide" else f"p. {page}"
 
 
+def document_id(data: bytes) -> str:
+    """The same file always gets the same id, whatever it is called."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def _free_name(name: str, taken: set[str]) -> str:
+    """'notes.pdf' becomes 'notes (2).pdf' when another file already has that name."""
+    stem, _dot, extension = name.rpartition(".")
+    candidate, number = name, 2
+    while candidate in taken:
+        candidate, number = f"{stem} ({number}).{extension}", number + 1
+    return candidate
+
+
 class Library:
     def __init__(self, folder: Path, embedder: Embedder):
         self.folder = folder
@@ -68,12 +82,13 @@ class Library:
         on_progress: Progress = lambda fraction, message: None,
     ) -> DocumentInfo:
         """Process a file and save it. Uploading the same file twice is harmless."""
-        doc_id = hashlib.sha256(data).hexdigest()[:16]
+        doc_id = document_id(data)
         existing = self.get(doc_id)
         if existing:
             on_progress(1.0, "Already in your library")
             return existing
-        if len(self.list()) >= config.limits().files:
+        others = self.list()
+        if len(others) >= config.limits().files:
             raise LibraryFullError(
                 f"Your library is full ({config.limits().files} files). Delete a file you no "
                 "longer need, then upload this one again."
@@ -81,6 +96,7 @@ class Library:
 
         on_progress(0.05, "Reading the file")
         document = extract(file_name, data)
+        document = replace(document, name=_free_name(document.name, {d.name for d in others}))
         on_progress(0.25, f"Read {document.total_pages} {document.unit}s. Splitting the text")
         chunks = chunk_pages(document.pages, doc_id)
         vectors = self._embed(chunks, on_progress)
