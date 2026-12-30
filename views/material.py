@@ -106,8 +106,7 @@ def confirm_delete(document: DocumentInfo) -> None:
         "progress. Past exam scores stay. The original file on your computer is not touched."
     )
     if st.button("Delete", type="primary"):
-        state.library().delete(document.id)
-        state.database().forget_document(document.id)
+        state.delete_document(document.id)
         st.rerun()
 
 

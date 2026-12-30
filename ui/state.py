@@ -89,6 +89,15 @@ def _retriever(folder: str, doc_ids: tuple[str, ...]) -> Retriever:
     return Retriever(source.store(list(doc_ids)), source.embedder)
 
 
+def delete_document(doc_id: str) -> None:
+    """Remove a file, everything learned from it, and the copy held in memory."""
+    library().delete(doc_id)
+    database().forget_document(doc_id)
+    _retriever.clear()
+    for name in ("explanation", "last_review", "just_added", "failed_question"):
+        st.session_state.pop(name, None)
+
+
 # --- Time ----------------------------------------------------------------------------------
 def local_time(timestamp: float) -> datetime:
     """The time on the visitor's own clock. A public server usually runs on UTC."""

@@ -335,3 +335,18 @@ def test_the_last_flashcard_answer_can_be_undone(sample, workspace):
     button(app, "Undo last answer").click().run()
     assert database.cards([sample.id]) == before and not app.exception
     assert not any(b.label == "Undo last answer" for b in app.button)
+
+
+def test_deleting_a_file_leaves_nothing_behind(sample, workspace, monkeypatch):
+    use_llm(monkeypatch, "It takes small steps downhill [S1].")
+    app = open_page("ask")
+    app.chat_input[0].set_value("what is gradient descent").run()
+    app.switch_page("views/material.py").run()
+    first_load = state._retriever(str(workspace / "docs"), (sample.id,))
+    button(app, "Delete").click().run()
+    next(b for b in app.button if b.label == "Delete" and b.proto.type == "primary").click().run()
+    assert not app.exception and not (workspace / "docs" / sample.id).exists()
+    database = Database(workspace / "studypilot.db")
+    assert database.rows("SELECT * FROM chat") == database.rows("SELECT * FROM cards") == []
+    demo.add_sample(Library(workspace / "docs", FakeEmbedder()), database, SAMPLE)
+    assert state._retriever(str(workspace / "docs"), (sample.id,)) is not first_load
