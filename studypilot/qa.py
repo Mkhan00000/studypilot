@@ -121,6 +121,8 @@ def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citati
 
     text = prompts.restore_label_names(_citation_pattern(chunks).sub(replace, reply))
     text = "\n".join(_tidy_marks(line) for line in text.split("\n"))
+    # A long answer may use the token for the part it could not cover.
+    text = re.sub(r"\**\bNOT\\?[_ ]FOUND\b\**", "not covered in your material", text)
     # Small models copy the citation style onto terms such as "L1", giving "[L1]".
     text = re.sub(r"\[([A-Za-z]{1,3}\d{1,2})\](?!\()", r"\1", text)
     return text.strip(), citations
