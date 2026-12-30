@@ -277,3 +277,13 @@ def test_a_wrong_new_key_does_not_remove_the_working_one(sample, monkeypatch):
         button(app, "Connect").click().run()
     assert "rejected" in app.error[0].value and app.session_state["llm_key"] == "good-key"
     assert "are sent to Groq" in words(app)
+
+
+def test_explain_uses_the_last_thing_the_student_chose(sample):
+    app = open_page("explain")
+    app.text_area[0].set_value("something old").run()
+    topic = app.main.selectbox[0].options[0]
+    app.main.selectbox[0].set_value(topic).run()
+    assert app.text_area[0].value == "" and app.main.selectbox[0].value == topic
+    app.text_area[0].set_value("something new").run()
+    assert app.main.selectbox[0].value is None and not app.exception

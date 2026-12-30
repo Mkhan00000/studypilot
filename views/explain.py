@@ -39,25 +39,36 @@ def show(result: Explanation) -> None:
 topics = list(dict.fromkeys(topic.name for document in documents for topic in document.topics))
 preset = st.session_state.pop("explain_topic", None)  # set by the dashboard
 if preset in topics:
-    st.session_state["explain_choice"] = preset
+    st.session_state["explain_choice"], st.session_state["explain_text"] = preset, ""
 elif st.session_state.get("explain_choice") not in topics:
     st.session_state["explain_choice"] = None
+
+
+# Only one of the two boxes is filled at a time, so it is always clear what gets explained.
+def topic_chosen() -> None:
+    if st.session_state["explain_choice"]:
+        st.session_state["explain_text"] = ""
+
+
+def text_typed() -> None:
+    if st.session_state["explain_text"].strip():
+        st.session_state["explain_choice"] = None
+
 
 with st.container(border=True):
     chosen = None
     if topics:
         chosen = st.selectbox("A topic from your material", topics, key="explain_choice",
-                              placeholder="Choose a topic")
+                              placeholder="Choose a topic", on_change=topic_chosen)
     pasted = st.text_area(
         "Or type a topic, or paste a confusing paragraph", key="explain_text",
         max_chars=MAX_INPUT_CHARS, height=130,
-        placeholder="For example: why does the learning rate matter?",
+        placeholder="For example: why does the learning rate matter?", on_change=text_typed,
     )
     go = st.button("Explain it", type="primary", icon=":material/lightbulb:",
                    disabled=model is None or not (pasted.strip() or chosen))
 
 if go:
-    # Something typed is more specific than a menu choice, so it wins.
     text = pasted.strip() or chosen
     with friendly_errors(), st.spinner("Building an explanation from the ground up"):
         result = explain(model, text, state.retriever(documents) if documents else None)
