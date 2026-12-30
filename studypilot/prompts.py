@@ -34,9 +34,17 @@ def restore_label_names(text: str) -> str:
     return re.sub(r"\bS\\?_(\d{1,3})\b", r"S\1", text)
 
 
+_OUR_TAGS = re.compile(r"</?\s*(?:sources|conversation|item|student_answer|student_text)\b[^>\n]*>?", re.I)
+
+
+def quoted(text: str) -> str:
+    """Text from a file or a student. It must not be able to close the tags around it."""
+    return _OUR_TAGS.sub("", text)
+
+
 def format_sources(chunks: list[Chunk]) -> str:
     blocks = [
-        f"[S{n}]\n{hide_label_names(chunk.text_for_embedding())}"
+        f"[S{n}]\n{hide_label_names(quoted(chunk.text_for_embedding()))}"
         for n, chunk in enumerate(chunks, start=1)
     ]
     return "<sources>\n" + "\n\n".join(blocks) + "\n</sources>"
@@ -76,7 +84,7 @@ Replace words like "it", "that" or "the second one" with what they refer to. Kee
 
 def rewrite_request(history: list[tuple[str, str]], question: str) -> str:
     turns = "\n".join(f"Student: {asked}\nTutor: {answered[:500]}" for asked, answered in history)
-    return f"<conversation>\n{turns}\n</conversation>\n\nFollow-up message: {question}"
+    return f"<conversation>\n{quoted(turns)}\n</conversation>\n\nFollow-up message: {question}"
 
 
 # --- Topics ----------------------------------------------------------------------
@@ -150,7 +158,7 @@ def grading_request(items: list[tuple[int, str, list[str], str]]) -> str:
         points = "\n".join(f"  {i}. {point}" for i, point in enumerate(key_points, start=1))
         blocks.append(
             f'<item id="{number}">\nQuestion: {question}\nKey points:\n{points}\n'
-            f"<student_answer>{answer}</student_answer>\n</item>"
+            f"<student_answer>{quoted(answer)}</student_answer>\n</item>"
         )
     return "\n\n".join(blocks)
 
@@ -196,5 +204,5 @@ Write exactly 3 check questions, from easy to slightly harder."""
 
 def explain_request(topic_or_text: str, chunks: list[Chunk]) -> str:
     context = f"{format_sources(chunks)}\n\n" if chunks else ""
-    text = hide_label_names(topic_or_text)
+    text = hide_label_names(quoted(topic_or_text))
     return f"{context}Explain this from scratch:\n<student_text>\n{text}\n</student_text>"
