@@ -10,3 +10,5 @@ One line per feature: what is done, and what is next.
 - **6. Progress and demo bank:** done. Topic mastery, weak areas and a sample exam that needs no AI key. Next: tests against a real AI model.
 - **7. Fixes from a real model:** done. Questions now come from different pages, and marks need evidence from the student's own words. Next: the interface.
 - **8. Interface:** done. Six pages, custom theme and automatic tests that open every page. Next: full check in the browser.
+- **9. Browser check with a real model:** done. Every page was used by hand, and the bugs found were fixed and covered by tests. Next: documents.
+- **10. Documents:** done. README, LEARNING, DECISIONS and DEPLOY. Next: a fresh install check.
