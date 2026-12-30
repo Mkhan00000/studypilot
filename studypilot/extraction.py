@@ -29,7 +29,6 @@ from .errors import (
     UnsupportedFileError,
 )
 
-MAX_UNZIPPED_MB = 500
 NOTES_LABEL = "Speaker notes:"
 
 # PDFium crashes the whole program when two threads use it at once, and Streamlit gives
@@ -96,6 +95,12 @@ def extract(file_name: str, data: bytes) -> ExtractedDocument:
     if extension == ".pdf":
         texts = [join_wrapped_lines(text) for text in texts]
     pages = [Page(number, text) for number, text in enumerate(texts, start=1) if text]
+    words = sum(len(page.text.split()) for page in pages)
+    if words > config.limits().words:
+        raise FileTooLargeError(
+            f"“{file_name}” has {words:,} words. The limit is {config.limits().words:,}. "
+            "Split it into chapters and upload the ones you need."
+        )
     if not pages:
         raise NoTextError(
             f"No readable text found in “{file_name}”. It is probably a scan or made of "
@@ -129,6 +134,8 @@ def _read_pdf_pages(file_name: str, data: bytes) -> list[str]:
 
     texts: list[str] = []
     try:
+        if len(pdf) > config.limits().pages:
+            raise _too_many_pages(file_name, len(pdf), "pages")
         for index in range(len(pdf)):
             try:
                 page = pdf[index]
@@ -143,6 +150,13 @@ def _read_pdf_pages(file_name: str, data: bytes) -> list[str]:
     return texts
 
 
+def _too_many_pages(file_name: str, count: int, unit: str) -> FileTooLargeError:
+    return FileTooLargeError(
+        f"“{file_name}” has {count:,} {unit}. The limit is {config.limits().pages:,}. "
+        "Split it into parts and upload the ones you need."
+    )
+
+
 # --- PPTX ------------------------------------------------------------------
 def _read_pptx(file_name: str, data: bytes) -> list[str]:
     damaged = CorruptFileError(
@@ -150,7 +164,9 @@ def _read_pptx(file_name: str, data: bytes) -> list[str]:
     )
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            unzipped_bytes = sum(item.file_size for item in archive.infolist())
+            files = archive.infolist()
+            unpacked = sum(item.file_size for item in files)
+            xml = sum(item.file_size for item in files if item.filename.endswith((".xml", ".rels")))
     except zipfile.BadZipFile as error:
         # Password-protected Office files are stored in this older container format.
         if data.startswith(b"\xd0\xcf\x11\xe0"):
@@ -159,14 +175,19 @@ def _read_pptx(file_name: str, data: bytes) -> list[str]:
                 "Save an unprotected .pptx copy and upload that."
             ) from error
         raise damaged from error
-    if unzipped_bytes > MAX_UNZIPPED_MB * 1024 * 1024:
+    megabyte = 1024 * 1024
+    if unpacked > config.MAX_UNPACKED_MB * megabyte or xml > config.MAX_XML_MB * megabyte:
         raise FileTooLargeError(f"“{file_name}” is too large once unpacked. Compress its media.")
 
     try:
-        presentation = Presentation(io.BytesIO(data))
-        return [_slide_text(slide) for slide in presentation.slides]
+        slides = Presentation(io.BytesIO(data)).slides
+        count = len(slides)
+        texts = [_slide_text(slide) for slide in slides] if count <= config.limits().pages else []
     except Exception as error:  # python-pptx raises many types for malformed XML
         raise damaged from error
+    if count > config.limits().pages:
+        raise _too_many_pages(file_name, count, "slides")
+    return texts
 
 
 def _slide_text(slide) -> str:

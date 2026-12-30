@@ -13,6 +13,8 @@ SAMPLE_DIR = PROJECT_ROOT / "sample_data"
 
 # --- Files ---------------------------------------------------------------
 MAX_FILE_MB = 50
+MAX_UNPACKED_MB = 200  # a PPTX is a zip file, and a tiny one can hide a huge one
+MAX_XML_MB = 50  # XML needs many times its own size in memory
 WORDS_PER_MINUTE = 200  # typical careful-reading speed
 
 # --- Chunking --------------------------------------------------------------
@@ -145,3 +147,20 @@ def model_cache_dir() -> Path:
 
 def is_multiuser() -> bool:
     return _env("STUDYPILOT_MULTIUSER").lower() in ("1", "true", "yes")
+
+
+@dataclass(frozen=True)
+class Limits:
+    """How much one person can store. A public site shares one small server."""
+
+    pages: int  # per file
+    words: int  # per file
+    files: int
+
+
+PRIVATE_LIMITS = Limits(pages=1_000, words=500_000, files=500)
+PUBLIC_LIMITS = Limits(pages=300, words=120_000, files=10)
+
+
+def limits() -> Limits:
+    return PUBLIC_LIMITS if is_multiuser() else PRIVATE_LIMITS

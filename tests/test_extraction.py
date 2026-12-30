@@ -1,3 +1,5 @@
+import io
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -8,6 +10,7 @@ from studypilot.errors import (
     CorruptFileError,
     EmptyFileError,
     FileTooLargeError,
+    LibraryFullError,
     NoTextError,
     ProtectedFileError,
     UnsupportedFileError,
@@ -83,9 +86,6 @@ def test_truncated_real_files_are_reported_as_corrupt():
 
 
 def test_zip_that_is_not_a_presentation_is_corrupt():
-    import io
-    import zipfile
-
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("hello.txt", "hi")
@@ -154,3 +154,44 @@ def test_many_pdfs_can_be_read_at_the_same_time():
         documents = list(pool.map(lambda n: extract(f"{n}.pdf", files[n % 6]), range(18)))
     for n, document in enumerate(documents):
         assert document.pages[39].text.startswith(f"Lecture {n % 6} part 39")
+
+
+@pytest.fixture
+def small_limits(monkeypatch):
+    monkeypatch.setattr(config, "PRIVATE_LIMITS", config.Limits(pages=3, words=20, files=2))
+
+
+def test_too_many_pages_or_slides(small_limits):
+    with pytest.raises(FileTooLargeError, match="4 pages"):
+        extract("long.pdf", make_pdf(["a", "b", "c", "d"]))
+    with pytest.raises(FileTooLargeError, match="4 slides"):
+        extract("long.pptx", make_pptx([(letter, [], "") for letter in "abcd"]))
+
+
+def test_too_many_words(small_limits):
+    with pytest.raises(FileTooLargeError, match="21 words"):
+        extract("dense.pdf", make_pdf(["\n".join(["one two three"] * 7)]))
+
+
+def test_small_file_that_unpacks_to_a_huge_one(monkeypatch):
+    monkeypatch.setattr(config, "MAX_XML_MB", 1)
+    buffer = io.BytesIO(make_pptx([("Title", ["Body"], "")]))
+    with zipfile.ZipFile(buffer, "a", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("ppt/slides/bomb.xml", b"0" * 2_000_000)
+    with pytest.raises(FileTooLargeError, match="unpacked"):
+        extract("deck.pptx", buffer.getvalue())
+
+
+def test_library_has_room_for_a_limited_number_of_files(small_limits, library):
+    library.add("one.pdf", make_pdf(["First"]))
+    second = make_pdf(["Second"])
+    two = library.add("two.pdf", second)
+    with pytest.raises(LibraryFullError):
+        library.add("three.pdf", make_pdf(["Third"]))
+    assert library.add("two.pdf", second).id == two.id  # already there: fine
+
+
+def test_a_public_site_has_lower_limits(monkeypatch):
+    private = config.limits()
+    monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
+    assert config.limits().files < private.files and config.limits().pages < private.pages

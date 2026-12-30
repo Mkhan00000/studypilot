@@ -15,8 +15,10 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from . import config
 from .chunking import Chunk, chunk_pages
 from .embeddings import Embedder
+from .errors import LibraryFullError
 from .extraction import ExtractedDocument, extract
 from .llm import LLM
 from .topics import Topic, find_topics, topic_for_page
@@ -71,6 +73,11 @@ class Library:
         if existing:
             on_progress(1.0, "Already in your library")
             return existing
+        if len(self.list()) >= config.limits().files:
+            raise LibraryFullError(
+                f"Your library is full ({config.limits().files} files). Delete a file you no "
+                "longer need, then upload this one again."
+            )
 
         on_progress(0.05, "Reading the file")
         document = extract(file_name, data)

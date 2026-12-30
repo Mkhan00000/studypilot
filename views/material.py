@@ -42,7 +42,8 @@ def upload_box() -> None:
     # A new key after each upload empties the box, ready for the next file.
     round_number = st.session_state.setdefault("upload_round", 0)
     files = st.file_uploader(
-        f"Lecture slides or notes (PDF or PPTX, up to {config.MAX_FILE_MB} MB each)",
+        f"Lecture slides or notes (PDF or PPTX, up to {config.MAX_FILE_MB} MB and "
+        f"{config.limits().pages:,} pages each)",
         type=["pdf", "pptx"],
         accept_multiple_files=True,
         key=f"upload_{round_number}",

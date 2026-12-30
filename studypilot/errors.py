@@ -39,6 +39,10 @@ class NoTextError(ExtractionError):
     pass
 
 
+class LibraryFullError(StudyPilotError):
+    pass
+
+
 # --- Local embedding model -------------------------------------------------
 class EmbeddingError(StudyPilotError):
     pass
