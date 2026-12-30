@@ -95,6 +95,7 @@ def build_overview(
     def is_about_these(doc_ids) -> bool:
         return everything or not chosen.isdisjoint(doc_ids)
 
+    by_id = {document.id: document for document in documents}
     topics = {
         (document.id, topic.name): TopicProgress(
             document.id, document.short_name, topic.name, topic.pages
@@ -106,7 +107,9 @@ def build_overview(
     # Newest first, so the first RECENT_EXAMS exams seen for a topic are the latest.
     exams_seen: dict[tuple[str, str], list[int]] = {}
     for row in database.rows("SELECT * FROM topic_results ORDER BY at DESC, exam_id DESC"):
-        key = (row["doc_id"], row["topic"])
+        document = by_id.get(row["doc_id"])
+        # By page, because an exam started before the topics were improved has old names.
+        key = (row["doc_id"], document.topic_of(row["page"]) if document else row["topic"])
         if key not in topics:
             continue
         seen = exams_seen.setdefault(key, [])

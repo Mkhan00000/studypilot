@@ -301,3 +301,25 @@ def test_times_follow_the_visitors_clock(monkeypatch, zone, hour):
 def test_an_unknown_time_zone_falls_back_to_the_server_clock(monkeypatch, zone):
     monkeypatch.setattr(state.st, "context", SimpleNamespace(timezone=zone))
     assert state.local_time(86_400).year == 1970
+
+
+UNTITLED = ["this first page explains how plants make sugar from light and water in their leaves today, slowly.",
+            "it continues with how cells divide and copy their long strands of genetic code each time, exactly.",
+            "finally it covers how animals pass on traits to their young over many generations of life, always."]
+
+
+def test_rough_topics_can_be_improved_after_connecting_an_ai(workspace, monkeypatch):
+    document = Library(workspace / "docs", FakeEmbedder()).add("notes.pdf", make_pdf(UNTITLED))
+    assert document.rough_topics
+    database = Database(workspace / "studypilot.db")
+    database.add_cards([{"doc_id": document.id, "front": "F", "back": "B", "page": 2,
+                         "topic": document.topic_of(2)}])
+    assert button(open_page("material"), "Improve the topics").disabled
+    use_llm(monkeypatch, {"topics": [{"name": "Photosynthesis", "pages": [1]},
+                                     {"name": "Cell Division", "pages": [2]},
+                                     {"name": "Heredity", "pages": [3]}]})
+    app = open_page("material")
+    button(app, "Improve the topics").click().run()
+    assert not app.error and "Cell Division" in words(app)
+    assert not any(b.label == "Improve the topics" for b in app.button)
+    assert database.cards([document.id])[0]["topic"] == "Cell Division"

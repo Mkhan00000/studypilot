@@ -19,9 +19,16 @@ from . import config
 from .chunking import Chunk, chunk_pages
 from .embeddings import Embedder
 from .errors import LibraryFullError
-from .extraction import ExtractedDocument, extract
+from .extraction import ExtractedDocument, Page, extract
 from .llm import LLM
-from .topics import Topic, find_topics, topic_for_page
+from .topics import (
+    Topic,
+    ask_for_topics,
+    find_topics,
+    titles_are_good,
+    topic_for_page,
+    topics_from_headings,
+)
 from .vector_store import VectorStore
 
 INFO_FILE = "info.json"
@@ -42,6 +49,7 @@ class DocumentInfo:
     chunk_count: int
     added_at: float
     topics: list[Topic]
+    rough_topics: bool = False  # guessed from poor titles, so the AI could do better
 
     @property
     def short_name(self) -> str:
@@ -103,13 +111,27 @@ class Library:
         on_progress(0.9, "Finding the topics")
         info = self._describe(doc_id, document, chunks, find_topics(document.pages, llm))
 
-        folder = self.folder / doc_id
-        VectorStore(chunks, vectors).save(folder)
-        (folder / INFO_FILE).write_text(
-            json.dumps(asdict(info), ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        VectorStore(chunks, vectors).save(self.folder / doc_id)
+        self._save_info(info)
         on_progress(1.0, "Ready")
         return info
+
+    def improve_topics(self, doc_id: str, llm: LLM) -> DocumentInfo:
+        """Let the AI group the pages of a file that was added before an AI was connected."""
+        starts: dict[int, str] = {}
+        for chunk in self.store([doc_id]).chunks:
+            starts.setdefault(chunk.page, chunk.text)
+        topics = ask_for_topics([Page(number, text) for number, text in starts.items()], llm)
+        info = replace(self.get(doc_id), topics=topics, rough_topics=False)
+        self._save_info(info)
+        return info
+
+    def _save_info(self, info: DocumentInfo) -> None:
+        """Write to a spare file first, so an interruption cannot leave half a record."""
+        spare = self.folder / info.id / f"{INFO_FILE}.new"
+        text = json.dumps(asdict(info), ensure_ascii=False, indent=2)
+        spare.write_text(text, encoding="utf-8")
+        spare.replace(self.folder / info.id / INFO_FILE)
 
     def list(self) -> list[DocumentInfo]:
         """Every finished document, newest first."""
@@ -161,4 +183,6 @@ class Library:
             chunk_count=len(chunks),
             added_at=time.time(),
             topics=topics,
+            rough_topics=topics == topics_from_headings(document.pages)
+            and not titles_are_good(document.pages),
         )

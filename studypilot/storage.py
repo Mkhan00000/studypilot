@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -220,6 +220,25 @@ class Database:
                 "WHERE id = ?",
                 (box, due_at, int(knew), card_id),
             )
+
+    def rename_topics(
+        self, doc_id: str, topic_of: Callable[[int], str], renamed: dict[str, str]
+    ) -> None:
+        """Topic names changed. A row with a page looks it up; others follow their old name."""
+        with self.connect() as connection:
+            for table in ("cards", "topic_results"):
+                pages = connection.execute(
+                    f"SELECT DISTINCT page FROM {table} WHERE doc_id = ?", (doc_id,)).fetchall()
+                connection.executemany(
+                    f"UPDATE {table} SET topic = ? WHERE doc_id = ? AND page = ?",
+                    [(topic_of(row["page"]), doc_id, row["page"]) for row in pages])
+            for table in ("question_pages", "explanations"):
+                rows = connection.execute(
+                    f"SELECT rowid AS number, topic FROM {table} WHERE doc_id = ?", (doc_id,)
+                ).fetchall()
+                connection.executemany(
+                    f"UPDATE {table} SET topic = ? WHERE rowid = ?",
+                    [(renamed.get(row["topic"], row["topic"]), row["number"]) for row in rows])
 
     def delete_card(self, card_id: int) -> None:
         with self.connect() as connection:

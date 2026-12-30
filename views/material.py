@@ -6,7 +6,7 @@ from studypilot import config, demo
 from studypilot.errors import StudyPilotError
 from studypilot.library import DocumentInfo
 from ui import state
-from ui.components import esc, md, page_header, plural, stats
+from ui.components import esc, friendly_errors, md, page_header, plural, stats
 
 
 def process(files) -> tuple[list[DocumentInfo], list[str]]:
@@ -129,6 +129,20 @@ def document_row(document: DocumentInfo) -> None:
                 pages = ", ".join(str(number) for number in topic.pages)
                 word = document.unit if len(topic.pages) == 1 else f"{document.unit}s"
                 st.markdown(f"{md(topic.name)} :gray[({word} {esc(pages)})]")
+            if document.rough_topics:
+                st.caption("Most pages of this file have no clear title, so these topics are a "
+                           "rough guess. An AI model can name them better.")
+                if st.button("Improve the topics", key=f"topics_{document.id}",
+                             disabled=state.llm() is None):
+                    improve_topics(document)
+
+
+def improve_topics(old: DocumentInfo) -> None:
+    with friendly_errors(), st.spinner("Reading the pages"):
+        new = state.library().improve_topics(old.id, state.llm())
+        renamed = {topic.name: new.topic_of(topic.pages[0]) for topic in old.topics}
+        state.database().rename_topics(old.id, new.topic_of, renamed)
+        st.rerun()
 
 
 documents = state.library().list()

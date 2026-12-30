@@ -53,21 +53,30 @@ def topics_from_headings(pages: list[Page]) -> list[Topic]:
 def find_topics(pages: list[Page], llm: LLM | None = None) -> list[Topic]:
     """Use page titles when they are good enough; otherwise ask the model to group pages."""
     from_headings = topics_from_headings(pages)
-    titled = sum(bool(page_heading(page.text)) for page in pages)
-    headings_are_good = titled >= 0.7 * len(pages) and len(from_headings) <= MAX_TOPICS
-    if llm is None or headings_are_good or len(pages) < 3:
+    if llm is None or titles_are_good(pages):
         return from_headings
     try:
-        return chat_json(
-            llm,
-            prompts.TOPICS_SYSTEM,
-            prompts.topics_request(pages, MAX_TOPICS),
-            lambda data: _parse_topics(data, pages),
-            max_tokens=2000,
-            temperature=0.1,
-        )
+        return ask_for_topics(pages, llm)
     except LLMError:
         return from_headings  # nicer topics are a bonus; the upload must still succeed
+
+
+def titles_are_good(pages: list[Page]) -> bool:
+    """True when page titles alone make sensible topics."""
+    titled = sum(bool(page_heading(page.text)) for page in pages)
+    few = len(topics_from_headings(pages)) <= MAX_TOPICS
+    return len(pages) < 3 or (titled >= 0.7 * len(pages) and few)
+
+
+def ask_for_topics(pages: list[Page], llm: LLM) -> list[Topic]:
+    return chat_json(
+        llm,
+        prompts.TOPICS_SYSTEM,
+        prompts.topics_request(pages, MAX_TOPICS),
+        lambda data: _parse_topics(data, pages),
+        max_tokens=2000,
+        temperature=0.1,
+    )
 
 
 def topic_for_page(topics: list[Topic], page: int) -> str:
