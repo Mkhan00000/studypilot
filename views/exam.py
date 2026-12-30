@@ -4,6 +4,7 @@ import streamlit as st
 
 from studypilot import demo
 from studypilot.exam import DIFFICULTIES, MAX_MCQ, MAX_SHORT, Question, generate_exam
+from studypilot.exam_pdf import exam_to_pdf
 from studypilot.scoring import Result, grade_exam, percent, topic_rows
 from ui import state
 from ui.components import (
@@ -13,6 +14,7 @@ from ui.components import (
     md,
     need_documents,
     page_header,
+    page_label,
     plural,
     scroll_to_top,
     stats,
@@ -182,6 +184,17 @@ def review(exam: dict) -> None:
         (f"{exam['earned']:g} / {exam['possible']:g}", "points"),
         (sum(r.is_full_marks for r in results), f"of {len(results)} with full marks"),
     ])
+    taken = state.local_time(exam["submitted_at"])
+    st.download_button(
+        "Download as PDF",
+        exam_to_pdf(questions, exam["answers"], results,
+                    f"{exam['difficulty'].capitalize()} exam, taken on {taken:%d %B %Y at %H:%M}",
+                    lambda doc_id, page: page_label(doc_id, page, several)),
+        file_name=f"mock_exam_{taken:%Y-%m-%d_%H-%M}.pdf",
+        mime="application/pdf",
+        icon=":material/download:",
+        on_click="ignore",
+    )
 
     lost: dict[tuple[str, str], set[int]] = {}
     for question, result in zip(questions, results, strict=True):
@@ -202,7 +215,7 @@ def review(exam: dict) -> None:
             mark = (":green-badge[Correct]" if result.is_full_marks
                     else ":orange-badge[Partly right]" if result.earned else ":red-badge[Wrong]")
             st.markdown(f"**{number}. {md(question.question)}**")
-            st.markdown(f"{mark} :gray[{result.earned:g} of {result.possible:g} points]")
+            st.markdown(f"{mark} :gray[{result.earned:g} of {plural(result.possible, 'point')}]")
             if question.kind == "mcq":
                 yours = "No answer" if answer is None else md(question.options[answer])
                 if not result.is_full_marks:

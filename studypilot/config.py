@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_DIR = PROJECT_ROOT / "sample_data"
+FONT_DIR = PROJECT_ROOT / "assets" / "fonts"
 
 # --- Files ---------------------------------------------------------------
 MAX_FILE_MB = 50

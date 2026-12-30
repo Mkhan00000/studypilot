@@ -86,8 +86,8 @@ def stats(items: list[tuple[object, str]]) -> None:
     st.html(f'<div class="sp-stats">{cells}</div>')
 
 
-def plural(count: int, word: str) -> str:
-    return f"{count:,} {word}{'' if count == 1 else 's'}"
+def plural(count: float, word: str) -> str:
+    return f"{count:,g} {word}{'' if count == 1 else 's'}"
 
 
 @contextmanager

@@ -99,6 +99,7 @@ def test_sample_exam_hides_answers_until_submitted(sample):
     app.run()
     button(app, "Submit exam").click().run()
     assert not app.error and explanation in words(app) and "Correct answer" in words(app)
+    assert [b.proto.label for b in app.get("download_button")] == ["Download as PDF"]
 
     dashboard = open_page("dashboard")
     assert any(b.label == "Explain it simply" for b in dashboard.button)  # a weak area
