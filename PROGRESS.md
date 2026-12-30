@@ -12,3 +12,4 @@ One line per feature: what is done, and what is next.
 - **8. Interface:** done. Six pages, custom theme and automatic tests that open every page. Next: full check in the browser.
 - **9. Browser check with a real model:** done. Every page was used by hand, and the bugs found were fixed and covered by tests. Next: documents.
 - **10. Documents:** done. README, LEARNING, DECISIONS and DEPLOY. Next: a fresh install check.
+- **11. Fresh install check:** done. A clean copy installed with the README steps, and all 229 tests passed. Next: try a real Groq key, then deploy (see DEPLOY.md).

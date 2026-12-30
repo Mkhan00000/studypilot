@@ -133,6 +133,10 @@ def translate_error(error: openai.APIError, settings: LLMSettings) -> LLMError:
             return LLMConnectionError(
                 "Could not reach Ollama. Start it on this computer, then try again."
             )
+        if provider.name == "custom":
+            return LLMConnectionError(
+                f"Nothing answered at {settings.base_url}. Start your AI server, then try again."
+            )
         return LLMConnectionError(
             f"Could not reach {provider.label}. Check your internet connection and try again."
         )
