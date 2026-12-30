@@ -91,6 +91,14 @@ class Database:
                 (time.time(), difficulty, json.dumps(sorted(doc_ids)), json.dumps(questions)),
             ).lastrowid
 
+    def save_answers(self, exam_id: int, answers: list) -> None:
+        """Keep the answers given so far, so a refresh or a locked phone loses nothing."""
+        with self.connect() as connection:
+            connection.execute(
+                "UPDATE exams SET answers = ? WHERE id = ? AND submitted_at IS NULL",
+                (json.dumps(answers), exam_id),
+            )
+
     def submit_exam(
         self, exam_id: int, answers: list, results: list[dict], topic_rows: list[dict]
     ) -> bool:

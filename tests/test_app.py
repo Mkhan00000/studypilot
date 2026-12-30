@@ -203,3 +203,12 @@ def test_pasting_a_key_in_the_sidebar(sample, monkeypatch, key_works):
     else:
         assert "rejected" in app.error[0].value
     assert "llm_key" not in app.session_state
+
+
+def test_exam_answers_survive_a_refresh(sample):
+    app = open_page("exam")
+    button(app, "Use the ready-made sample exam").click().run()
+    app.main.radio[0].set_value(2)
+    app.text_area[0].set_value("my draft").run()
+    refreshed = open_page("exam")  # a refresh is a brand-new session
+    assert refreshed.main.radio[0].value == 2 and refreshed.text_area[0].value == "my draft"

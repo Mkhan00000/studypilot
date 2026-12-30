@@ -91,25 +91,26 @@ def take(exam: dict) -> None:
     if note := st.session_state.pop("exam_note", None):
         st.warning(note, icon=":material/info:")
 
-    # Widget values vanish when you visit another page, so keep a copy of the answers.
-    drafts = st.session_state.setdefault("exam_drafts", {}).setdefault(exam["id"], {})
+    saved = exam["answers"] or [None] * len(questions)
+    answers = []
     for number, question in enumerate(questions):
         with st.container(border=True):
             st.markdown(f"**{number + 1}. {md(question.question)}**")
             key = f"exam_{exam['id']}_{number}"
             if question.kind == "mcq":
-                drafts[number] = st.radio(
-                    "Your answer", range(len(question.options)), index=drafts.get(number),
+                answers.append(st.radio(
+                    "Your answer", range(len(question.options)), index=saved[number],
                     format_func=lambda i, q=question: md(q.options[i]), key=key,
                     label_visibility="collapsed",
-                )
+                ))
             else:
-                drafts[number] = st.text_area(
-                    "Your answer", value=drafts.get(number) or "", key=key, max_chars=2000,
+                answers.append(st.text_area(
+                    "Your answer", value=saved[number] or "", key=key, max_chars=2000,
                     placeholder="Answer in one to three sentences", label_visibility="collapsed",
-                )
+                ))
+    if answers != saved:
+        database.save_answers(exam["id"], answers)
 
-    answers = [drafts.get(number) for number in range(len(questions))]
     blank = sum(answer is None or answer == "" for answer in answers)
     done = len(questions) - blank
     st.progress(done / len(questions), text=f"{done} of {len(questions)} answered")
@@ -136,7 +137,6 @@ def submit(exam, questions, answers) -> None:
         results = grade_exam(questions, answers, state.llm())
         database.submit_exam(
             exam["id"], answers, [r.to_dict() for r in results], topic_rows(questions, results))
-        st.session_state["exam_drafts"].pop(exam["id"], None)
         open_review(exam["id"])
 
 
