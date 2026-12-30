@@ -22,9 +22,13 @@ CHUNK_OVERLAP_WORDS = 35
 # --- Embeddings and retrieval ------------------------------------------------
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 TOP_K = 5
-# Below this similarity a chunk is treated as unrelated to the question.
-# Chosen by measurement: run `python scripts/evaluate_retrieval.py`.
-MIN_SIMILARITY = 0.55
+# The two numbers below were chosen by measurement, not by feel.
+# Run `python scripts/evaluate_retrieval.py` to see the evidence.
+KEYWORD_WEIGHT = 0.5  # how much exact word matches count next to meaning
+# If even the best chunk is less similar than this, the question is unrelated to the
+# material. It is set low on purpose: wrongly refusing a real question is worse than
+# passing an odd one on to the language model, which makes the final check.
+MIN_SIMILARITY = 0.48
 
 
 @dataclass(frozen=True)
