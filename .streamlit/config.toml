@@ -1,0 +1,46 @@
+[server]
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+# Colours: ink on cool paper, petrol for actions, highlighter yellow only for page
+# citations. Yellow always means "this is where it came from".
+[theme]
+base = "light"
+primaryColor = "#0B5C5E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EFF4F3"
+textColor = "#14282B"
+linkColor = "#0B5C5E"
+borderColor = "#D3DDDB"
+showWidgetBorder = true
+yellowBackgroundColor = "#FFE680"
+yellowTextColor = "#14282B"
+greenColor = "#2B7350"
+greenBackgroundColor = "#E3F2E9"
+greenTextColor = "#1F5A3D"
+redColor = "#B3402A"
+redBackgroundColor = "#FBE9E5"
+redTextColor = "#8F301D"
+blueBackgroundColor = "#E4F0F0"
+blueTextColor = "#0B4A4C"
+baseRadius = "10px"
+buttonRadius = "10px"
+baseFontSize = 16
+font = "'Atkinson Hyperlegible Next':https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap, 'Segoe UI', sans-serif"
+headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&display=swap, 'Segoe UI', sans-serif"
+headingFontSizes = ["2.1rem", "1.45rem", "1.15rem", "1rem", "0.95rem", "0.9rem"]
+headingFontWeights = [650, 650, 600, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#0E3233"
+secondaryBackgroundColor = "#1A4546"
+textColor = "#EAF3F1"
+primaryColor = "#FFE680"
+borderColor = "#2B5B5B"
+linkColor = "#FFE680"

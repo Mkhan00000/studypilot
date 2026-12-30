@@ -1,0 +1,176 @@
+"""Open every page the way a browser would, and check that nothing crashes.
+
+Streamlit's AppTest runs the real app without a browser. The embedding model and the
+language model are replaced with fakes, so these tests are fast and need no key.
+"""
+
+import pytest
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+from helpers import FakeEmbedder, FakeLLM, make_pdf
+from studypilot import config, demo
+from studypilot.library import Library
+from studypilot.storage import Database
+from ui import state
+
+PAGES = ["material", "ask", "exam", "flashcards", "explain", "dashboard"]
+SAMPLE = "Machine Learning Foundations.pdf"
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    monkeypatch.setenv("STUDYPILOT_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "load_environment", lambda: None)  # ignore a real .env file
+    monkeypatch.setattr(state, "LocalEmbedder", FakeEmbedder)
+    st.cache_resource.clear()
+    yield tmp_path / "default"
+    st.cache_resource.clear()
+
+
+@pytest.fixture
+def sample(workspace):
+    """The sample lecture, opened, with its ready-made cards."""
+    library = Library(workspace / "docs", FakeEmbedder())
+    return demo.add_sample(library, Database(workspace / "studypilot.db"), SAMPLE)
+
+
+def use_llm(monkeypatch, *replies) -> FakeLLM:
+    llm = FakeLLM(*replies)
+    monkeypatch.setattr(state, "llm", lambda: llm)
+    return llm
+
+
+def open_page(name: str) -> AppTest:
+    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=30).run()
+    if name != "material":
+        app.switch_page(f"views/{name}.py").run()
+    assert not app.exception and not app.error, [e.value for e in [*app.exception, *app.error]]
+    return app
+
+
+def button(app: AppTest, label: str):
+    return next(b for b in app.button if b.label == label)
+
+
+def words(app: AppTest) -> str:
+    return " ".join(str(e.value) for e in [*app.markdown, *app.info, *app.warning, *app.caption])
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_empty_app(workspace, name):
+    app = open_page(name)
+    assert app.title[0].value
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_every_page_works_without_a_key(sample, name):
+    app = open_page(name)
+    if name in ("ask", "exam", "flashcards", "explain"):
+        assert "No API key found" in " ".join(info.value for info in app.info)
+
+
+def test_search_works_without_a_key(sample):
+    app = open_page("ask")
+    app.chat_input[0].set_value("what is gradient descent").run()
+    assert not app.error and "These parts match best" in words(app)
+
+
+def test_answer_shows_page_badges(sample, monkeypatch):
+    use_llm(monkeypatch, "It takes small steps downhill [S1].")
+    app = open_page("ask")
+    app.chat_input[0].set_value("what is gradient descent").run()
+    assert "small steps downhill" in words(app) and ":yellow-badge[p. " in words(app)
+
+
+def test_sample_exam_hides_answers_until_submitted(sample):
+    app = open_page("exam")
+    button(app, "Use the ready-made sample exam").click().run()
+    explanation = demo.demo_questions([sample])[0].explanation[:40]
+    assert explanation not in words(app) and "Correct answer" not in words(app)
+
+    for choice in app.main.radio:
+        choice.set_value(0)
+    for box in app.text_area:
+        box.set_value("The training error is low but the validation error is much higher")
+    app.run()
+    button(app, "Submit exam").click().run()
+    assert not app.error and explanation in words(app) and "Correct answer" in words(app)
+
+    dashboard = open_page("dashboard")
+    assert any(b.label == "Explain it simply" for b in dashboard.button)  # a weak area
+
+
+def test_ai_exam_from_start_to_finish(sample, monkeypatch):
+    question = {"source": "S1", "question": "Q?", "options": ["w", "x", "y", "z"],
+                "answer": "y", "explanation": "Because y."}
+    short = {"source": "S1", "question": "Why?", "model_answer": "It is.",
+             "key_points": ["one idea"], "explanation": "So."}
+    marks = {"results": [{"id": 1, "feedback": "Well done.", "points": [
+        {"point": "one idea", "evidence": "one idea", "covered": True}]}]}
+    use_llm(monkeypatch, {"questions": [question]}, {"questions": [short]}, marks)
+    app = open_page("exam")
+    app.slider(key="exam_mcq").set_value(1)
+    app.slider(key="exam_short").set_value(1).run()
+    button(app, "Create exam").click().run()
+    app.text_area[0].set_value("one idea")
+    app.main.radio[0].set_value(0).run()
+    button(app, "Submit exam").click().run()
+    assert not app.error and "Well done" in words(app) and "Because y" in words(app)
+
+
+def test_make_and_study_flashcards(sample, monkeypatch):
+    cards = [{"source": f"S{n}", "front": f"New front {n}", "back": "Back"} for n in range(1, 6)]
+    use_llm(monkeypatch, {"cards": cards})
+    app = open_page("flashcards")
+    app.slider[0].set_value(5).run()
+    button(app, "Make flashcards").click().run()
+    assert not app.error and "New front 5" in words(app)
+    button(app, "Show answer").click().run()
+    button(app, "I know it").click().run()
+    assert not app.error
+
+
+def test_explanation_page(sample, monkeypatch):
+    use_llm(monkeypatch, {
+        "title": "Learning rate", "explanation": "It is a step size.", "analogy": "Like walking.",
+        "example_steps": ["one", "two"],
+        "check_questions": [{"question": f"Q{n}", "answer": "A"} for n in range(3)]})
+    app = open_page("explain")
+    app.text_area[0].set_value("learning rate in gradient descent").run()
+    button(app, "Explain it").click().run()
+    assert not app.error and "Like walking" in words(app) and len(app.expander) == 3
+
+
+def test_ai_failure_is_a_message_not_a_crash(sample, monkeypatch):
+    use_llm(monkeypatch, "nonsense", "nonsense")
+    app = open_page("explain")
+    app.text_area[0].set_value("learning rate").run()
+    button(app, "Explain it").click().run()
+    assert not app.exception and "expected format" in app.error[0].value
+
+
+def test_past_exam_survives_deleting_its_file(sample, workspace):
+    app = open_page("exam")
+    button(app, "Use the ready-made sample exam").click().run()
+    for box in app.text_area:
+        box.set_value("no idea")
+    for choice in app.main.radio:
+        choice.set_value(0)
+    app.run()
+    button(app, "Submit exam").click().run()
+
+    library = Library(workspace / "docs", FakeEmbedder())
+    library.delete(sample.id)
+    Database(workspace / "studypilot.db").forget_document(sample.id)
+    library.add("other.pdf", make_pdf(["Databases\nA primary key identifies each row."]))
+    app = open_page("exam")
+    button(app, "See answers").click().run()
+    assert not app.error and "Correct answer" in words(app)
+
+
+def test_public_site_gives_each_visitor_a_private_space(workspace, monkeypatch):
+    monkeypatch.setenv("STUDYPILOT_MULTIUSER", "1")
+    first, second = open_page("material"), open_page("material")
+    spaces = [app.session_state["space"] for app in (first, second)]
+    assert spaces[0] != spaces[1] and all(len(space) >= 16 for space in spaces)

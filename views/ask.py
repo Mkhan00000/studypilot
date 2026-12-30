@@ -1,0 +1,100 @@
+"""Chat with the uploaded material. Every answer shows where it came from."""
+
+import streamlit as st
+
+from studypilot.qa import Answer, answer_question, passages, plain_text
+from ui import state
+from ui.components import (
+    answer_markdown,
+    friendly_errors,
+    key_notice,
+    md,
+    need_documents,
+    page_header,
+    source_list,
+)
+
+page_header(
+    "Ask questions",
+    "Answers come only from your material, with the page each fact was found on.",
+)
+documents = need_documents()
+doc_ids = sorted(document.id for document in documents)
+several = len(documents) > 1
+
+# A chat belongs to the documents it is about, so switching material starts a new one.
+if st.session_state.get("chat_docs") != doc_ids:
+    st.session_state["chat_docs"], st.session_state["chat"] = doc_ids, []
+chat: list[Answer] = st.session_state.setdefault("chat", [])
+model = state.llm()
+
+
+def show(answer: Answer) -> None:
+    with st.chat_message("user", avatar=":material/person:"):
+        st.markdown(md(answer.question))
+    with st.chat_message("assistant", avatar=":material/school:"):
+        if answer.found:
+            st.markdown(answer_markdown(answer.text, answer.citations, several))
+            with st.expander("Read the original text"):
+                source_list(answer.citations, several)
+        elif answer.text:  # no AI model: matching pages only
+            st.markdown(answer.text)
+            source_list(answer.closest, several)
+        else:
+            st.markdown("**I could not find this in your material**, so I will not guess.")
+            if answer.closest:
+                with st.expander("The closest parts I found"):
+                    source_list(answer.closest, several)
+            else:
+                st.markdown("Try the words your lecturer uses, or check that you have picked "
+                            "the right file under “Studying”.")
+
+
+def pages_only(question: str) -> Answer:
+    """With no AI model, search still works, so show the best pages."""
+    hits = state.retriever(documents).search(question, top_k=3)
+    if not hits:
+        return Answer(question, "", found=False)
+    text = "No AI model is connected, so I cannot write an answer. These parts match best:"
+    return Answer(question, text, found=False, closest=passages([hit.chunk for hit in hits]))
+
+
+def ask(question: str) -> None:
+    with friendly_errors(), st.spinner("Searching your material"):
+        if model is None:
+            answer = pages_only(question)
+        else:
+            history = [(a.question, plain_text(a.text)) for a in chat if a.found]
+            answer = answer_question(model, state.retriever(documents), question, history)
+        chat.append(answer)
+        pages = [(c.doc_id, state.topic_of(c.doc_id, c.page)) for c in answer.citations]
+        state.database().log_question(question, answer.found, pages)
+        st.rerun()
+
+
+if model is None:
+    key_notice("Until then, you can still search and see the pages that match best.")
+
+for past in chat:
+    show(past)
+
+if not chat:
+    st.markdown("**Try one of these**")
+    topics = [(document, topic) for document in documents for topic in document.topics]
+    step = max(1, len(topics) // 4)
+    with st.container(horizontal=True):
+        for document, topic in topics[::step][:4]:
+            if st.button(f"Explain the main idea of “{md(topic.name)}”",
+                         key=f"try_{document.id}_{topic.name}"):
+                st.session_state["queued_question"] = f"Explain the main idea of {topic.name}"
+                st.rerun()
+elif st.button("Start a new conversation", icon=":material/restart_alt:", type="tertiary"):
+    st.session_state["chat"] = []
+    st.rerun()
+
+typed = st.chat_input("Ask about your lecture", max_chars=2000)
+if question := typed or st.session_state.pop("queued_question", None):
+    if question.strip():
+        with st.chat_message("user", avatar=":material/person:"):
+            st.markdown(md(question))
+        ask(question.strip())

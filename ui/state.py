@@ -1,0 +1,110 @@
+"""What the current visitor has open: their files, database, AI model and selection."""
+
+from __future__ import annotations
+
+import re
+import secrets
+from pathlib import Path
+
+import streamlit as st
+
+from studypilot import config
+from studypilot.embeddings import LocalEmbedder
+from studypilot.library import DocumentInfo, Library
+from studypilot.llm import LLM, OpenAICompatibleLLM
+from studypilot.retrieval import Retriever
+from studypilot.storage import Database
+
+EVERYTHING = "everything"
+_SPACE_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,40}")
+
+
+# --- Workspace --------------------------------------------------------------------------
+def workspace() -> Path:
+    """Where this visitor's data lives.
+
+    On your own computer there is one workspace. On a public site each visitor gets a
+    private one, named by a long random code in the page address.
+    """
+    if not config.is_multiuser():
+        return config.data_dir() / "default"
+    space = st.session_state.get("space") or st.query_params.get("space", "")
+    if not _SPACE_PATTERN.fullmatch(space):  # also blocks tricks such as "../other"
+        space = secrets.token_urlsafe(16)
+    st.session_state["space"] = space
+    if st.query_params.get("space") != space:
+        st.query_params["space"] = space
+    return config.data_dir() / "spaces" / space
+
+
+@st.cache_resource(show_spinner="Loading the local search model. The first time takes a minute")
+def _embedder() -> LocalEmbedder:
+    return LocalEmbedder()
+
+
+class _LazyEmbedder:
+    """Loads the model only when something needs it, so pages open instantly."""
+
+    def embed_documents(self, texts):
+        return _embedder().embed_documents(texts)
+
+    def embed_query(self, text):
+        return _embedder().embed_query(text)
+
+
+def library() -> Library:
+    return Library(workspace() / "docs", _LazyEmbedder())
+
+
+def database() -> Database:
+    return Database(workspace() / "studypilot.db")
+
+
+# --- Documents ----------------------------------------------------------------------------
+def document(doc_id: str) -> DocumentInfo | None:
+    return library().get(doc_id)
+
+
+def active_documents() -> list[DocumentInfo]:
+    """The documents chosen under "Studying" in the sidebar."""
+    documents = library().list()
+    chosen = st.session_state.get("studying", EVERYTHING)
+    return [d for d in documents if d.id == chosen] or documents
+
+
+def topic_of(doc_id: str, page: int) -> str:
+    found = document(doc_id)
+    return found.topic_of(page) if found else "General"
+
+
+def retriever(documents: list[DocumentInfo]) -> Retriever:
+    return _retriever(str(library().folder), tuple(sorted(d.id for d in documents)))
+
+
+@st.cache_resource(show_spinner=False, max_entries=16)
+def _retriever(folder: str, doc_ids: tuple[str, ...]) -> Retriever:
+    source = Library(Path(folder), _LazyEmbedder())
+    return Retriever(source.store(list(doc_ids)), source.embedder)
+
+
+# --- AI model -------------------------------------------------------------------------------
+def llm_settings() -> config.LLMSettings:
+    """A key typed in the sidebar is kept in this browser session only."""
+    return config.get_llm_settings(
+        st.session_state.get("llm_provider"), st.session_state.get("llm_key")
+    )
+
+
+def llm() -> LLM | None:
+    settings = llm_settings()
+    if not settings.is_ready:
+        return None
+    if st.session_state.get("_llm_settings") != settings:
+        st.session_state["_llm"] = OpenAICompatibleLLM(settings)
+        st.session_state["_llm_settings"] = settings
+    return st.session_state["_llm"]
+
+
+def require_llm() -> LLM:
+    """The model, or a MissingKeyError that explains how to connect one."""
+    return llm() or OpenAICompatibleLLM(llm_settings())
