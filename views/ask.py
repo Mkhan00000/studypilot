@@ -59,6 +59,7 @@ def pages_only(question: str) -> Answer:
 
 
 def ask(question: str) -> None:
+    st.session_state["failed_question"] = question  # until it works
     with friendly_errors(), st.spinner("Searching your material"):
         if model is None:
             answer = pages_only(question)
@@ -68,7 +69,9 @@ def ask(question: str) -> None:
         database.add_to_chat(doc_ids, answer.to_dict())
         pages = [(c.doc_id, state.topic_of(c.doc_id, c.page)) for c in answer.citations]
         database.log_question(question, answer.found, pages)
+        del st.session_state["failed_question"]
         st.rerun()
+    st.button("Try again", key="retry", icon=":material/refresh:")
 
 
 if model is None:
@@ -92,7 +95,15 @@ elif st.button("Start a new conversation", icon=":material/restart_alt:", type="
     st.rerun()
 
 typed = st.chat_input("Ask about your lecture", max_chars=2000)
-if question := typed or st.session_state.pop("queued_question", None):
+queued = st.session_state.pop("queued_question", None)
+if failed := st.session_state.get("failed_question"):
+    if st.session_state.get("retry"):
+        queued = failed
+    elif not (typed or queued):
+        with st.chat_message("user", avatar=":material/person:"):
+            st.markdown(md(failed))
+        st.button("Try again", key="retry", icon=":material/refresh:")
+if question := typed or queued:
     if question.strip():
         with st.chat_message("user", avatar=":material/person:"):
             st.markdown(md(question))

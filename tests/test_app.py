@@ -10,7 +10,7 @@ from streamlit.testing.v1 import AppTest
 
 from helpers import FakeEmbedder, FakeLLM, make_pdf
 from studypilot import config, demo
-from studypilot.errors import InvalidKeyError
+from studypilot.errors import InvalidKeyError, RateLimitedError
 from studypilot.library import Library
 from studypilot.storage import Database
 from ui import state
@@ -245,3 +245,16 @@ def test_chat_survives_a_refresh_until_it_is_cleared(sample, monkeypatch):
     assert "small steps downhill" in words(app) and ":yellow-badge[p. " in words(app)
     button(app, "Start a new conversation").click().run()
     assert "small steps downhill" not in words(app)
+
+
+def test_a_failed_question_can_be_tried_again(sample, monkeypatch):
+    use_llm(monkeypatch, RateLimitedError("Wait a minute."), RateLimitedError("Wait a minute."),
+            "It takes small steps [S1].")
+    app = open_page("ask")
+    app.chat_input[0].set_value("what is gradient descent").run()
+    assert "Wait a minute" in app.error[0].value
+    button(app, "Try again").click().run()  # fails once more
+    assert "Wait a minute" in app.error[0].value
+    button(app, "Try again").click().run()
+    assert not app.error and "small steps" in words(app)
+    assert not any(b.label == "Try again" for b in app.button)
