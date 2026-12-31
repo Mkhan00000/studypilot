@@ -157,10 +157,21 @@ def need_documents() -> list[DocumentInfo]:
     return documents
 
 
-def key_notice(without_ai: str) -> None:
-    """Shown when no AI model is connected. `without_ai` says what still works."""
+def key_notice(without_ai: str, in_demo: str = "") -> None:
+    """Shown when no AI model is connected. `without_ai` says what still works.
+
+    The demo works without a key, so there it is only a small note.
+    """
+    if state.in_demo():
+        if in_demo:
+            st.caption(in_demo)
+        return
     message = md(missing_key_message(state.llm_settings()))
     st.info(f"{message}\n\n{without_ai}", icon=":material/key:")
+
+
+def recorded_note() -> None:
+    st.caption("Recorded earlier from the live app, so it works without an AI key.")
 
 
 # --- Citations --------------------------------------------------------------------------

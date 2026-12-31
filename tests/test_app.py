@@ -26,6 +26,7 @@ def workspace(tmp_path, monkeypatch):
     monkeypatch.setenv("STUDYPILOT_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(config, "load_environment", lambda: None)  # ignore a real .env file
     monkeypatch.setattr(state, "LocalEmbedder", FakeEmbedder)
+    monkeypatch.setattr(demo, "saved_vectors", lambda texts: None)  # they fit the real model only
     st.cache_resource.clear()
     yield tmp_path / "default"
     st.cache_resource.clear()

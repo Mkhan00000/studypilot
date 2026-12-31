@@ -122,7 +122,8 @@ def make_cards(expanded: bool) -> None:
     with st.expander("Make new cards", expanded=expanded, icon=":material/add:"):
         model = state.llm()
         if model is None:
-            key_notice("The sample lectures come with ready-made cards you can study now.")
+            key_notice("The sample lectures come with ready-made cards you can study now.",
+                       in_demo="Writing new cards needs a free AI key.")
         count = st.slider("How many?", 5, 20, 10, step=5)
         if st.button("Make flashcards", type="primary", disabled=model is None):
             with friendly_errors():

@@ -1,0 +1,356 @@
+{
+ "answers": [
+  {
+   "question": "My model is great in training but bad on new data. Why?",
+   "text": "Your model is likely **overfitting** – it has learned the noise in the training data instead of the true underlying pattern, so it performs well on the training set but poorly on new (validation or test) data ⟦1⟧.  \n\nSigns of overfitting are low training error together with a much higher validation error ⟦1⟧.  \n\nTypical ways to reduce overfitting include collecting more data, using a simpler model or fewer features, stopping training early when validation error starts to rise, or adding regularisation such as L2 (ridge) which penalises large weights ⟦1⟧.",
+   "found": true,
+   "citations": [
+    {
+     "doc_id": "",
+     "page": 5,
+     "snippet": "Overfitting and Regularisation\nA model overfits when it learns the noise in the training data as well as the real pattern.\nThe sign is a low training error together with a much higher validation error.\nA model underfits when it is too simple to capture the pattern, and then both errors are high.\nThis is often described as the bias-variance trade-off.\nHigh bias means the model makes strong, wrong assumptions, which leads to underfitting.\nHigh variance means the model changes a lot when the training data changes slightly, which leads to overfitting.\nWays to reduce overfitting include the following.\n• Collect more training data.\n• Use a simpler model or fewer features.\n• Stop training early, when the validation error starts to rise.\n• Add regularisation.\nRegularisation adds a penalty for large weights to the loss.\nL2 regularisation, also called ridge, adds the sum of the squared weights.\nIt shrinks all weights towards zero but rarely makes them exactly zero."
+    }
+   ],
+   "closest": []
+  },
+  {
+   "question": "What happens if the learning rate is too large?",
+   "text": "If the learning rate is too large, the steps can jump over the valley and the loss may bounce around or even increase instead of decreasing ⟦1⟧.",
+   "found": true,
+   "citations": [
+    {
+     "doc_id": "",
+     "page": 4,
+     "snippet": "The learning rate controls the step size.\nIf it is too small, training is very slow.\nIf it is too large, the steps jump over the valley and the loss can bounce around or even grow.\n• Batch gradient descent uses the whole training set for every step.\nIt is stable but slow on large datasets.\n• Stochastic gradient descent uses one random example per step.\nIt is fast but noisy.\n• Mini-batch gradient descent uses a small group, often 32 to 256 examples.\nIt is the usual choice in practice.\nOne full pass through the training data is called an epoch."
+    }
+   ],
+   "closest": []
+  },
+  {
+   "question": "When is accuracy misleading?",
+   "text": "Accuracy can be misleading when the classes are imbalanced, because a model that always predicts the majority class can have a high accuracy while being useless for detecting the minority class (e.g., always predicting “not fraud” gives 99 % accuracy when only 1 % of transactions are fraud) ⟦1⟧.",
+   "found": true,
+   "citations": [
+    {
+     "doc_id": "",
+     "page": 7,
+     "snippet": "Evaluating Classifiers\nAccuracy is the share of predictions that are correct.\nIt is misleading when classes are imbalanced.\nIf only 1 percent of transactions are fraud, a model that always says 'not fraud' is 99 percent accurate and completely useless.\nA confusion matrix counts four outcomes.\nTrue positives and true negatives are correct predictions.\nA false positive is a false alarm.\nA false negative is a missed case.\n• Precision = TP / (TP + FP).\nOf everything the model flagged, how much was right?\n• Recall = TP / (TP + FN).\nOf everything that should have been flagged, how much was found?\n• F1 score = 2 x precision x recall / (precision + recall).\nIt is high only when both are high.\nWorked example: a fraud model flags 10 transactions and 8 of them are really fraud, so TP = 8 and FP = 2.\nIt misses 8 other frauds, so FN = 8."
+    }
+   ],
+   "closest": []
+  },
+  {
+   "question": "How does a support vector machine work?",
+   "text": "",
+   "found": false,
+   "citations": [],
+   "closest": [
+    {
+     "doc_id": "",
+     "page": 1,
+     "snippet": "What Is Machine Learning?\nMachine learning is a way of building programs that improve at a task by learning from data, instead of following rules written by hand.\nA spam filter is a classic example.\nNobody can list every phrase a spammer might use, but a model can learn the difference from thousands of emails already marked as spam or not spam.\nThere are three main types of machine learning.\n• Supervised learning uses labelled data.\nEach training example comes with the correct answer.\nPredicting a house price is regression, because the output is a number.\nDeciding whether an email is spam is classification, because the output is a category.\n• Unsupervised learning uses data with no labels.\nThe algorithm looks for structure by itself.\nGrouping customers by shopping habits with k-means clustering is an example.\n• Reinforcement learning trains an agent by trial and error.\nThe agent takes actions in an environment and receives rewards or penalties."
+    },
+    {
+     "doc_id": "",
+     "page": 6,
+     "snippet": "Classification and Logistic Regression\nLogistic regression is used for classification, despite its name.\nIt first computes a weighted sum of the features, exactly like linear regression.\nIt then passes the result through the sigmoid function, which squeezes any number into the range from 0 to 1.\nThe output can be read as a probability.\nThe sigmoid of 0 is 0.5.\nLarge positive inputs give values close to 1, and large negative inputs give values close to 0.\nTo turn the probability into a decision we choose a threshold, usually 0.5.\nIf the predicted probability of spam is 0.83, the email is classified as spam.\nThe threshold can be moved.\nA hospital screening test might use a low threshold, because missing a sick patient is worse than a false alarm.\nLogistic regression is trained by minimising the log loss, also called binary cross-entropy.\nLog loss punishes a model heavily when it is confident and wrong."
+    }
+   ]
+  }
+ ],
+ "explanations": {
+  "What Is Machine Learning?": {
+   "title": "Machine learning explained simply",
+   "explanation": "Machine learning is a way to make a computer program get better at a task by looking at examples, instead of being told exactly what to do step by step. The program learns from data, which are pieces of information that show what happened before. \n\nThere are three main kinds of machine learning. Supervised learning uses data that already have the correct answer attached, called a label or target. The program tries to copy those answers so it can predict new ones. Unsupervised learning works with data that have no labels; the program tries to find hidden patterns by itself. Reinforcement learning teaches an agent, like a game player, by letting it try actions, see the results, and get rewards or penalties. \n\nA model is the result of the learning process. It is the set of rules the program has built from the data. When we give the model new data, it uses those rules to make a prediction, such as the price of a house or whether an email is spam.",
+   "analogy": "Think of learning to bake a cake. In supervised learning, a teacher shows you many cakes with recipes (features) and tells you which ones are delicious (labels), so you learn to predict taste from ingredients. In unsupervised learning, you only have a pile of cakes and you try to group them by flavor without any guidance. In reinforcement learning, you bake, taste the result, and get a thumbs‑up or thumbs‑down, adjusting your technique over many tries.",
+   "example_steps": [
+    "Collect data. For house price prediction, gather features like floor area, number of bedrooms, and distance to city centre, and the target price for each house.",
+    "Choose a type of learning. Use supervised learning because each house record already has a known price (label).",
+    "Train a model. Feed the features and prices into an algorithm (e.g., a decision tree) so it learns how the features relate to the price."
+   ],
+   "check_questions": [
+    [
+     "What does machine learning use instead of hand‑written rules?",
+     "It uses data to learn patterns."
+    ],
+    [
+     "Name the three main types of machine learning and one key idea for each.",
+     "Supervised learning (uses labeled data), unsupervised learning (finds structure without labels), reinforcement learning (learns by trial and error with rewards)."
+    ],
+    [
+     "In supervised learning, what are the inputs called and what is the output called?",
+     "Inputs are called features; the output is called the target or label."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 1,
+     "snippet": "What Is Machine Learning?\nMachine learning is a way of building programs that improve at a task by learning from data, instead of following rules written by hand.\nA spam filter is a classic example.\nNobody can list every phrase a spammer might use, but a model can learn the difference from thousands of emails already marked as spam or not spam.\nThere are three main types of machine learning.\n• Supervised learning uses labelled data.\nEach training example comes with the correct answer.\nPredicting a house price is regression, because the output is a number.\nDeciding whether an email is spam is classification, because the output is a category.\n• Unsupervised learning uses data with no labels.\nThe algorithm looks for structure by itself.\nGrouping customers by shopping habits with k-means clustering is an example.\n• Reinforcement learning trains an agent by trial and error.\nThe agent takes actions in an environment and receives rewards or penalties."
+    },
+    {
+     "doc_id": "",
+     "page": 8,
+     "snippet": "Their weakness is overfitting.\nA very deep tree can memorise the training set.\nLimiting the maximum depth or the minimum number of samples per leaf helps.\nA random forest trains many decision trees and combines their answers, by majority vote for classification or by averaging for regression.\nEach tree sees a random sample of the rows, drawn with replacement, which is called bootstrapping.\nEach split also considers only a random subset of the features.\nThis makes the trees different from one another, so their individual mistakes tend to cancel out.\nCombining many models is called ensemble learning.\nA random forest usually has lower variance than a single tree, but it is harder to interpret."
+    }
+   ]
+  },
+  "Training, Validation and Test Sets": {
+   "title": "Splitting data into training, validation, and test sets",
+   "explanation": "When we teach a computer to make predictions, we need to check how well it will work on new, unseen data. To do this, we divide all the available data into three separate groups. The first group, called the training set, is used by the computer to learn patterns; it usually makes up about 70% of the data. The second group, the validation set (about 15%), is used while we are choosing between different models or adjusting settings called hyperparameters, which are choices we set before learning starts. The third group, the test set (also about 15%), is kept completely untouched until the very end, so it gives an unbiased estimate of how the model will perform in the real world. A hyperparameter is a setting we pick before training, like how fast the model learns. A parameter is a value the model discovers during training, such as a weight. If information from the test set leaks into training, the performance estimate becomes overly optimistic; this is called data leakage.",
+   "analogy": "Think of baking cookies: you use most of the dough (training set) to practice shaping cookies, a small batch (validation set) to taste and adjust the recipe, and you keep a final batch (test set) untouched until the party to see how good the cookies really are. The dough you practice with is like training data, the tasting batch is like validation data, and the party batch is like test data.",
+   "example_steps": [
+    "Start with 100 data points. Allocate 70 points to the training set, 15 points to the validation set, and 15 points to the test set.",
+    "Train the model using only the 70 training points, letting it learn parameters (weights).",
+    "Evaluate different model choices on the 15 validation points, adjust hyperparameters, then finally measure the chosen model on the 15 test points to get the final performance."
+   ],
+   "check_questions": [
+    [
+     "If you have 200 data samples, how many should go to the training set using the typical 70/15/15 split?",
+     "140 samples (70% of 200)."
+    ],
+    [
+     "What is the purpose of the validation set?",
+     "To compare models and tune hyperparameters without touching the test set."
+    ],
+    [
+     "Why must the test set be kept completely separate until the end?",
+     "Because using it earlier can cause data leakage, giving an unrealistically high performance estimate."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 2,
+     "snippet": "Training, Validation and Test Sets\nA model must be judged on data it has never seen.\nIf we test it on the training data, it can score well just by memorising the answers, like a student who saw the exam paper the night before.\nWe therefore split the data into three parts.\n• The training set, often about 70 percent, is used to fit the model.\n• The validation set, often about 15 percent, is used to compare models and tune hyperparameters.\n• The test set, often about 15 percent, is used once at the very end to estimate real-world performance.\nA hyperparameter is a setting chosen by the developer before training, such as the learning rate or the depth of a decision tree.\nA parameter is a value the model learns from the data, such as a weight.\nData leakage happens when information from the test set sneaks into training."
+    },
+    {
+     "doc_id": "",
+     "page": 5,
+     "snippet": "Overfitting and Regularisation\nA model overfits when it learns the noise in the training data as well as the real pattern.\nThe sign is a low training error together with a much higher validation error.\nA model underfits when it is too simple to capture the pattern, and then both errors are high.\nThis is often described as the bias-variance trade-off.\nHigh bias means the model makes strong, wrong assumptions, which leads to underfitting.\nHigh variance means the model changes a lot when the training data changes slightly, which leads to overfitting.\nWays to reduce overfitting include the following.\n• Collect more training data.\n• Use a simpler model or fewer features.\n• Stop training early, when the validation error starts to rise.\n• Add regularisation.\nRegularisation adds a penalty for large weights to the loss.\nL2 regularisation, also called ridge, adds the sum of the squared weights.\nIt shrinks all weights towards zero but rarely makes them exactly zero."
+    }
+   ]
+  },
+  "Linear Regression": {
+   "title": "Predicting numbers with a straight line",
+   "explanation": "Linear regression is a way to guess a number based on another number. Imagine you have a list of pairs: each pair has an input (called a feature) and the correct answer (called the target). The method tries to draw the straight line that best fits all the points. The line is written as y = w*x + b. Here, x is the input, y is the guessed answer, w is the slope (how steep the line is) and b is the bias (where the line meets the vertical axis when x is zero). To see how good a line is, we look at the errors: the difference between each guess and the true answer. We square each error (multiply it by itself) so that negative and positive errors both become positive, and large mistakes become much larger. Then we average those squared errors; this average is called the mean squared error (MSE). A smaller MSE means the line fits the data better.",
+   "analogy": "Think of fitting a straight road through a set of scattered trees. The road’s slope is the weight w and its starting point is the bias b. The MSE is like measuring how far each tree is from the road, squaring those distances, and then taking the average – the road that keeps the trees closest on average is the best road.",
+   "example_steps": [
+    "Suppose we have two true values: 3 and 5, and our line predicts 2 and 7 for the same inputs.",
+    "Compute the errors: 3-2 = 1 and 5-7 = -2 (size 1 and 2).",
+    "Square each error: 1^2 = 1 and (-2)^2 = 4.",
+    "Add the squared errors: 1 + 4 = 5.",
+    "Divide by the number of examples (2) to get MSE = 5/2 = 2.5."
+   ],
+   "check_questions": [
+    [
+     "If the true values are 4 and 6 and the model predicts 5 and 5, what is the MSE?",
+     "Errors are -1 and 1; squares are 1 and 1; MSE = (1+1)/2 = 1."
+    ],
+    [
+     "What do the symbols w and b represent in the equation y = w*x + b?",
+     "w is the weight (the slope of the line) and b is the bias (the intercept where the line crosses the vertical axis)."
+    ],
+    [
+     "Why does squaring the errors make linear regression sensitive to outliers?",
+     "Squaring makes large errors grow much faster than small ones, so a single very wrong prediction (an outlier) increases the MSE a lot and pulls the fitted line toward that point."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 3,
+     "snippet": "Linear Regression\nLinear regression predicts a number by drawing the best straight line through the data.\nWith one feature the model is y = wx + b, where w is the weight (the slope) and b is the bias (where the line crosses the vertical axis).\nTo find the best line we need to measure how wrong a line is.\nThe usual measure is the mean squared error, or MSE.\nFor every example, take the difference between the prediction and the true value, square it, and then average over all examples.\nSquaring makes every error positive and punishes large errors much more than small ones.\nWorked example: suppose the true values are 3 and 5, and the model predicts 2 and 7.\nThe errors are 1 and 2 in size.\nSquared, they are 1 and 4.\nThe MSE is (1 + 4) / 2 = 2.5.\nBecause errors are squared, linear regression is sensitive to outliers."
+    },
+    {
+     "doc_id": "",
+     "page": 6,
+     "snippet": "Logistic regression is trained by minimising the log loss, also called binary cross-entropy.\nLog loss punishes a model heavily when it is confident and wrong.\nPredicting 0.99 for an email that is not spam costs far more than predicting 0.6.\nThe decision boundary of logistic regression is a straight line, or a flat plane when there are more features.\nIt cannot separate classes that need a curved boundary unless we add new features."
+    }
+   ]
+  },
+  "Gradient Descent": {
+   "title": "Finding the lowest point by taking small steps",
+   "explanation": "Gradient descent is a way for a computer model to learn the best numbers (called weights) that make its predictions as accurate as possible. Think of the model's error as the height of a hill; the higher the hill, the worse the model. The goal is to move to the bottom of the hill where the error is smallest. To know which way to step, we look at the gradient, which tells us the direction the hill rises most steeply. We then step in the opposite direction, downhill. The size of each step is set by the learning rate, a small number that decides how big a move we make each time. By repeating this \"feel the slope, step downhill\" process many times, we gradually reach the valley, i.e., the lowest error.\n\nThe update rule is simple: new weight = old weight - learning rate × gradient. If the learning rate is too tiny, we crawl slowly and need many steps. If it is too big, we might jump over the valley and never settle down. Different versions exist: batch gradient descent looks at all data each step (slow but steady), stochastic gradient descent looks at one random example each step (fast but noisy), and mini‑batch gradient descent looks at a small group of examples (a practical compromise). One complete pass through all training examples is called an epoch.",
+   "analogy": "Imagine you are walking blindfolded down a hill in the fog. You feel the ground under your feet to see which way it slopes down (the gradient). You then take a short step in that direction (learning rate). You repeat: feel, step, feel, step, until you reach the valley at the bottom of the hill (minimum loss).",
+   "example_steps": [
+    "Start with weight = 4. Compute gradient = 6. Choose learning rate = 0.1.",
+    "Apply update rule: new weight = 4 - 0.1*6 = 3.4.",
+    "Repeat with new gradient (say 5) → new weight = 3.4 - 0.1*5 = 2.9, and continue until the gradient is near zero."
+   ],
+   "check_questions": [
+    [
+     "If the current weight is 2, the gradient is 3, and the learning rate is 0.2, what is the new weight?",
+     "2 - 0.2*3 = 1.4"
+    ],
+    [
+     "What happens if the learning rate is set to a very large value, like 10, in gradient descent?",
+     "The steps become huge, likely jumping over the valley and causing the loss to increase or bounce around"
+    ],
+    [
+     "Which version of gradient descent uses a small group of 32‑256 examples per step?",
+     "Mini‑batch gradient descent"
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 4,
+     "snippet": "Gradient Descent\nGradient descent is the algorithm most models use to learn their weights.\nImagine standing on a foggy hill and wanting to reach the valley.\nYou cannot see the bottom, but you can feel which way the ground slopes under your feet.\nSo you take a small step downhill, feel again, and repeat.\nThe height of the hill is the loss, and your position is the current set of weights.\nThe gradient points in the direction in which the loss increases fastest, so we move in the opposite direction.\nThe update rule is: new weight = old weight - learning rate x gradient.\nWorked example: if the weight is 4, the gradient is 6 and the learning rate is 0.1, the new weight is 4 - 0.1 x 6 = 3.4.\nThe learning rate controls the step size.\nIf it is too small, training is very slow."
+    },
+    {
+     "doc_id": "",
+     "page": 5,
+     "snippet": "Regularisation adds a penalty for large weights to the loss.\nL2 regularisation, also called ridge, adds the sum of the squared weights.\nIt shrinks all weights towards zero but rarely makes them exactly zero.\nL1 regularisation, also called lasso, adds the sum of the absolute weights.\nIt can push some weights to exactly zero, so it also acts as feature selection.\nThe strength of the penalty is set by a hyperparameter called lambda.\nIf lambda is zero there is no regularisation.\nIf lambda is very large the model becomes too simple and underfits."
+    }
+   ]
+  },
+  "Overfitting and Regularisation": {
+   "title": "Overfitting and Regularisation",
+   "explanation": "Overfitting happens when a model learns not only the true pattern in the data but also the random noise. Imagine a student who memorises every single typo in a textbook; they will do well on that exact book (low training error) but poorly on a new book (high validation error). Underfitting is the opposite: the model is too simple, so it cannot capture the real pattern and makes big mistakes on both the training and new data (both errors high). The balance between these two problems is called the bias‑variance trade‑off. High bias means the model makes strong, wrong assumptions (underfitting). High variance means the model changes a lot when the data changes slightly (overfitting). Regularisation is a technique that adds a penalty to the model’s loss function to discourage large weights. A weight is a number that tells the model how important a feature is. By penalising large weights, the model becomes simpler and less likely to overfit. L2 regularisation (ridge) adds the sum of the squares of the weights; it shrinks all weights toward zero but rarely makes any exactly zero. L1 regularisation (lasso) adds the sum of the absolute values of the weights; it can push some weights to exactly zero, effectively removing those features. The strength of the penalty is controlled by a hyperparameter called lambda. If lambda = 0, there is no regularisation; if lambda is very large, the model becomes too simple and underfits.",
+   "analogy": "Think of cooking a soup. Overfitting is like adding every spice you have, even the ones that don’t belong, so the soup tastes weird for new diners. Regularisation is like using a spice rack that limits how much of each spice you can add, keeping the flavor balanced. L2 is like gently turning down the heat on all spices, while L1 is like removing some spices entirely.",
+   "example_steps": [
+    "Start with a simple linear model that predicts house price using one feature, size. Suppose the weight for size is w = 3 and the loss (error) on training data is 10.",
+    "Add a second feature, age, and fit the model. The new weights become w1 = 2.5 for size and w2 = -4.0 for age. The training loss drops to 4, but the validation loss rises to 12, showing overfitting.",
+    "Apply L2 regularisation with lambda = 1. Compute the penalty: (w1^2 + w2^2) = (2.5^2 + (-4.0)^2) = (6.25 + 16) = 22.25. Add the penalty to the training loss: 4 + 1*22.25 = 26.25. The optimizer now reduces the weights to lower the total loss, ending with w1 = 1.8 and w2 = -1.2. The new training loss might be 6 and validation loss 7, showing less overfitting."
+   ],
+   "check_questions": [
+    [
+     "What does it mean when a model has low training error but much higher validation error?",
+     "It means the model is overfitting: it has learned noise in the training data and does not generalize well to new data."
+    ],
+    [
+     "How does L1 regularisation differ from L2 regularisation in terms of the effect on weights?",
+     "L1 adds the sum of absolute weights and can push some weights to exactly zero, removing features; L2 adds the sum of squared weights and shrinks all weights toward zero but rarely makes them exactly zero."
+    ],
+    [
+     "If the regularisation strength lambda is set to a very large number, what is likely to happen to the model’s performance?",
+     "The model becomes too simple, leading to underfitting, so both training and validation errors become high."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 5,
+     "snippet": "Overfitting and Regularisation\nA model overfits when it learns the noise in the training data as well as the real pattern.\nThe sign is a low training error together with a much higher validation error.\nA model underfits when it is too simple to capture the pattern, and then both errors are high.\nThis is often described as the bias-variance trade-off.\nHigh bias means the model makes strong, wrong assumptions, which leads to underfitting.\nHigh variance means the model changes a lot when the training data changes slightly, which leads to overfitting.\nWays to reduce overfitting include the following.\n• Collect more training data.\n• Use a simpler model or fewer features.\n• Stop training early, when the validation error starts to rise.\n• Add regularisation.\nRegularisation adds a penalty for large weights to the loss.\nL2 regularisation, also called ridge, adds the sum of the squared weights.\nIt shrinks all weights towards zero but rarely makes them exactly zero."
+    },
+    {
+     "doc_id": "",
+     "page": 8,
+     "snippet": "Their weakness is overfitting.\nA very deep tree can memorise the training set.\nLimiting the maximum depth or the minimum number of samples per leaf helps.\nA random forest trains many decision trees and combines their answers, by majority vote for classification or by averaging for regression.\nEach tree sees a random sample of the rows, drawn with replacement, which is called bootstrapping.\nEach split also considers only a random subset of the features.\nThis makes the trees different from one another, so their individual mistakes tend to cancel out.\nCombining many models is called ensemble learning.\nA random forest usually has lower variance than a single tree, but it is harder to interpret."
+    }
+   ]
+  },
+  "Classification and Logistic Regression": {
+   "title": "Logistic regression for classification",
+   "explanation": "Logistic regression is a simple way to decide between two groups, like spam or not spam. First it adds up the input numbers (features) after multiplying each by a weight, just like a weighted average. Then it feeds this sum into a sigmoid function, which squishes any number to a value between 0 and 1. That value is treated as a probability of belonging to the positive class. If the probability is above a chosen threshold (commonly 0.5) we label the item as positive; otherwise we label it negative.\n\nThe model learns the best weights by minimizing something called log loss (or binary cross‑entropy). Log loss measures how far the predicted probabilities are from the true labels, and it punishes the model a lot when it is very sure (probability near 0 or 1) but wrong. By adjusting the weights to make the total log loss as small as possible, the model becomes better at predicting.\n\nThe decision boundary is the line (or flat plane in higher dimensions) where the predicted probability equals the threshold. Points on one side of the line are classified as class 0, points on the other side as class 1. Because the boundary is straight, logistic regression can only separate data that are linearly separable unless we add extra transformed features.\n\nLogistic regression is called \"regression\" because it first computes a linear combination like linear regression, but the final step (the sigmoid) turns it into a classification tool.",
+   "analogy": "Think of a thermostat that measures temperature (the weighted sum) and then decides whether to turn the heater on or off. The thermostat’s sensor gives any temperature, but the control unit (sigmoid) converts it to a probability of needing heat, and the set point (threshold) decides the final on/off action. The straight line where the thermostat switches on is the decision boundary.",
+   "example_steps": [
+    "Choose two features for an email: number of exclamation marks (x1) and length in words (x2).",
+    "Pick weights, say w1=0.4 and w2=-0.02, and a bias b= -1. Compute the linear sum: z = w1*x1 + w2*x2 + b.",
+    "Apply the sigmoid: prob = 1 / (1 + exp(-z)).",
+    "If prob > 0.5, classify as spam; otherwise not spam.",
+    "Compute log loss for a training example: if true label y=1 and prob=0.8, loss = -[y*log(prob) + (1-y)*log(1-prob)] = -[log(0.8)] ≈ 0.223."
+   ],
+   "check_questions": [
+    [
+     "What does the sigmoid function do to the linear sum?",
+     "It squashes any real number into a value between 0 and 1, giving a probability."
+    ],
+    [
+     "If the model predicts a probability of 0.9 for a non‑spam email, how does log loss treat this mistake compared to predicting 0.6?",
+     "Log loss penalizes the 0.9 prediction much more because the model was very confident but wrong; the loss is larger."
+    ],
+    [
+     "What shape is the decision boundary of a logistic regression model with two features?",
+     "A straight line (or a flat plane in higher dimensions)."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 6,
+     "snippet": "Logistic regression is trained by minimising the log loss, also called binary cross-entropy.\nLog loss punishes a model heavily when it is confident and wrong.\nPredicting 0.99 for an email that is not spam costs far more than predicting 0.6.\nThe decision boundary of logistic regression is a straight line, or a flat plane when there are more features.\nIt cannot separate classes that need a curved boundary unless we add new features."
+    },
+    {
+     "doc_id": "",
+     "page": 8,
+     "snippet": "Their weakness is overfitting.\nA very deep tree can memorise the training set.\nLimiting the maximum depth or the minimum number of samples per leaf helps.\nA random forest trains many decision trees and combines their answers, by majority vote for classification or by averaging for regression.\nEach tree sees a random sample of the rows, drawn with replacement, which is called bootstrapping.\nEach split also considers only a random subset of the features.\nThis makes the trees different from one another, so their individual mistakes tend to cancel out.\nCombining many models is called ensemble learning.\nA random forest usually has lower variance than a single tree, but it is harder to interpret."
+    }
+   ]
+  },
+  "Evaluating Classifiers": {
+   "title": "Evaluating classifiers",
+   "explanation": "A classifier is a program that decides which category something belongs to, like \"fraud\" or \"not fraud\". To know how good the classifier is, we compare its predictions to the true answers. We count four possibilities: true positive (TP) – it said fraud and it was fraud; true negative (TN) – it said not fraud and it was not fraud; false positive (FP) – it said fraud but it was not (a false alarm); false negative (FN) – it said not fraud but it was fraud (a missed case). Accuracy is the fraction of all predictions that are correct, but it can be misleading when one class is rare. Precision tells us, of all the items the model flagged as positive, how many were actually positive: precision = TP / (TP + FP). Recall tells us, of all the real positive items, how many the model found: recall = TP / (TP + FN). The F1 score combines precision and recall into a single number: F1 = 2 * precision * recall / (precision + recall). A high F1 means both precision and recall are high.",
+   "analogy": "Think of a fishing net: TP are the fish you catch that you wanted, FP are the weeds you catch by mistake, FN are the fish that slip through the net, and TN are the water you correctly leave untouched. Precision is the proportion of catch that are real fish, recall is the proportion of all fish in the pond that you managed to catch, and F1 balances the two.",
+   "example_steps": [
+    "The model flags 10 transactions as fraud. Among them, 8 are truly fraud (TP=8) and 2 are not fraud (FP=2).",
+    "The model misses 8 other fraud transactions, so FN=8. Assume the rest are correctly labeled as not fraud, giving TN (not needed for precision/recall).",
+    "Compute precision = TP/(TP+FP) = 8/(8+2) = 0.8. Compute recall = TP/(TP+FN) = 8/(8+8) = 0.5. Compute F1 = 2*0.8*0.5/(0.8+0.5) = 0.62 (rounded)."
+   ],
+   "check_questions": [
+    [
+     "What does a false positive represent in a fraud detector?",
+     "The model said a transaction was fraud, but it was actually not fraud."
+    ],
+    [
+     "If a model has TP=5, FP=5, and FN=10, what is its precision?",
+     "Precision = 5/(5+5) = 0.5"
+    ],
+    [
+     "Using the same numbers (TP=5, FP=5, FN=10), what is the recall and the F1 score?",
+     "Recall = 5/(5+10) = 0.33 (rounded). F1 = 2*0.5*0.33/(0.5+0.33) ≈ 0.40."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 7,
+     "snippet": "Evaluating Classifiers\nAccuracy is the share of predictions that are correct.\nIt is misleading when classes are imbalanced.\nIf only 1 percent of transactions are fraud, a model that always says 'not fraud' is 99 percent accurate and completely useless.\nA confusion matrix counts four outcomes.\nTrue positives and true negatives are correct predictions.\nA false positive is a false alarm.\nA false negative is a missed case.\n• Precision = TP / (TP + FP).\nOf everything the model flagged, how much was right?\n• Recall = TP / (TP + FN).\nOf everything that should have been flagged, how much was found?\n• F1 score = 2 x precision x recall / (precision + recall).\nIt is high only when both are high.\nWorked example: a fraud model flags 10 transactions and 8 of them are really fraud, so TP = 8 and FP = 2.\nIt misses 8 other frauds, so FN = 8."
+    },
+    {
+     "doc_id": "",
+     "page": 1,
+     "snippet": "What Is Machine Learning?\nMachine learning is a way of building programs that improve at a task by learning from data, instead of following rules written by hand.\nA spam filter is a classic example.\nNobody can list every phrase a spammer might use, but a model can learn the difference from thousands of emails already marked as spam or not spam.\nThere are three main types of machine learning.\n• Supervised learning uses labelled data.\nEach training example comes with the correct answer.\nPredicting a house price is regression, because the output is a number.\nDeciding whether an email is spam is classification, because the output is a category.\n• Unsupervised learning uses data with no labels.\nThe algorithm looks for structure by itself.\nGrouping customers by shopping habits with k-means clustering is an example.\n• Reinforcement learning trains an agent by trial and error.\nThe agent takes actions in an environment and receives rewards or penalties."
+    }
+   ]
+  },
+  "Decision Trees and Random Forests": {
+   "title": "Decision Trees and Random Forests explained simply",
+   "explanation": "A decision tree is a flowchart that asks a series of yes-or-no questions about the data. Each question (called a split) divides the data into two groups, just like sorting apples by size: \"Is the apple bigger than 5 cm?\" If the answer is yes, the apple goes to one branch; if no, it goes to the other. The tree keeps asking questions until each group mostly contains items of the same type (this is called purity). A very deep tree can memorize every example it has seen, which is called overfitting; it works well on the training data but poorly on new data. To avoid overfitting we can limit how deep the tree can grow or require a minimum number of items in each leaf (the final groups). \n\nA random forest builds many decision trees instead of just one. Each tree is trained on a random sample of the data (bootstrapping) and at each split it looks at only a random subset of the features (the columns). Because the trees see different data and ask different questions, their mistakes tend to cancel out when we combine them. For classification we let each tree vote for a class and pick the majority vote; for regression we average the trees' predictions. This combination of many models is called ensemble learning. The result is usually more stable (lower variance) than a single tree, though it is harder to interpret.",
+   "analogy": "Think of a group of friends trying to guess whether a new fruit is an apple or a pear. Each friend looks at the fruit and asks a few simple questions (size, color, taste). One friend might focus on size, another on color. Their individual guesses may be wrong sometimes, but when they all vote together, the majority answer is often correct. The friends are like the many trees in a random forest, and their voting is the ensemble decision.",
+   "example_steps": [
+    "Create a tiny data set of 6 fruits with two features: size (small=0, large=1) and color (green=0, red=1). Labels: 0=apple, 1=pear. Data: (0,0)->0, (0,1)->0, (1,0)->1, (1,1)->1, (0,0)->0, (1,0)->1.",
+    "Build a single decision tree. Choose the first split \"Is size = 1?\" This separates the data into left branch (size=0) with three apples and right branch (size=1) with three pears. The tree is pure, so no further splits are needed. The tree predicts perfectly on this tiny set but would overfit if new fruits had mixed features.",
+    "Build a random forest with 3 trees. For each tree, draw a bootstrap sample (randomly pick 6 rows with replacement). Tree 1 might get more apples, Tree 2 more pears, Tree 3 a mix. At each split, only look at one random feature (size or color). After training, to classify a new fruit (size=1, color=0) each tree votes; suppose two trees say \"pear\" and one says \"apple\". The forest outputs \"pear\" by majority vote."
+   ],
+   "check_questions": [
+    [
+     "What is the purpose of limiting the maximum depth of a decision tree?",
+     "To prevent overfitting by stopping the tree from memorising every training example."
+    ],
+    [
+     "In a random forest, why are the training rows sampled with replacement (bootstrapping)?",
+     "Bootstrapping gives each tree a slightly different view of the data, making the trees diverse so their errors cancel out when combined."
+    ],
+    [
+     "How does a random forest make a final prediction for a classification problem?",
+     "Each tree votes for a class, and the class with the most votes (majority) is chosen as the forest’s prediction."
+    ]
+   ],
+   "related": [
+    {
+     "doc_id": "",
+     "page": 8,
+     "snippet": "Their weakness is overfitting.\nA very deep tree can memorise the training set.\nLimiting the maximum depth or the minimum number of samples per leaf helps.\nA random forest trains many decision trees and combines their answers, by majority vote for classification or by averaging for regression.\nEach tree sees a random sample of the rows, drawn with replacement, which is called bootstrapping.\nEach split also considers only a random subset of the features.\nThis makes the trees different from one another, so their individual mistakes tend to cancel out.\nCombining many models is called ensemble learning.\nA random forest usually has lower variance than a single tree, but it is harder to interpret."
+    },
+    {
+     "doc_id": "",
+     "page": 6,
+     "snippet": "Logistic regression is trained by minimising the log loss, also called binary cross-entropy.\nLog loss punishes a model heavily when it is confident and wrong.\nPredicting 0.99 for an email that is not spam costs far more than predicting 0.6.\nThe decision boundary of logistic regression is a straight line, or a flat plane when there are more features.\nIt cannot separate classes that need a curved boundary unless we add new features."
+    }
+   ]
+  }
+ },
+ "recorded_with": "openai/gpt-oss-120b"
+}

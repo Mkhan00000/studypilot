@@ -29,7 +29,33 @@ database = state.database()
 
 
 # --- 1. Set up ---------------------------------------------------------------------------
+def sample_exam(documents) -> None:
+    """The demo starts with a ready exam, and one that is already marked."""
+    questions = demo.demo_questions(documents)
+    with st.container(border=True):
+        st.markdown(f"**Sample exam: {len(questions)} questions from this lecture**")
+        st.caption("Multiple choice and short answers. The marks, explanations and pages appear "
+                   "after you submit.")
+        with st.container(horizontal=True):
+            if st.button("Start the sample exam", type="primary", icon=":material/edit_note:"):
+                doc_ids = [document.id for document in documents]
+                open_exam(database.save_exam(doc_ids, "medium", [q.to_dict() for q in questions]))
+            if st.button("See a marked exam", icon=":material/fact_check:"):
+                open_review(database.finished_exams()[-1]["id"])
+
+
 def setup(documents) -> None:
+    if state.in_demo():
+        sample_exam(documents)
+    if not state.in_demo() or state.llm():
+        create_exam(documents)
+    else:
+        st.caption("With a free AI key, StudyPilot writes new questions from any lecture, at three "
+                   "levels.")
+    earlier_exams()
+
+
+def create_exam(documents) -> None:
     doc_ids = [document.id for document in documents]
     model = state.llm()
     if model is None:
@@ -50,7 +76,8 @@ def setup(documents) -> None:
         with st.container(horizontal=True):
             create = st.button("Create exam", type="primary", icon=":material/edit_note:",
                                disabled=model is None or mcq + short == 0)
-            use_demo = demo.demo_questions(documents) and st.button("Use the ready-made sample exam")
+            use_demo = (not state.in_demo() and demo.demo_questions(documents)
+                        and st.button("Use the ready-made sample exam"))
 
     if create:
         with friendly_errors():
@@ -70,6 +97,8 @@ def setup(documents) -> None:
         questions = demo.demo_questions(documents)
         open_exam(database.save_exam(doc_ids, "medium", [q.to_dict() for q in questions]))
 
+
+def earlier_exams() -> None:
     unfinished = database.unfinished_exams()
     if unfinished:
         st.subheader("Unfinished exams", anchor=False)

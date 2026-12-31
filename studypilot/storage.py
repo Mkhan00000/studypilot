@@ -143,10 +143,11 @@ class Database:
             )
 
     def submit_exam(
-        self, exam_id: int, answers: list, results: list[dict], topic_rows: list[dict]
+        self, exam_id: int, answers: list, results: list[dict], topic_rows: list[dict],
+        at: float | None = None,
     ) -> bool:
         """Record a finished exam. Returns False if it was already submitted."""
-        now = time.time()
+        now = time.time() if at is None else at
         earned = sum(result["earned"] for result in results)
         possible = sum(result["possible"] for result in results)
         with self.connect() as connection:

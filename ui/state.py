@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import streamlit as st
 
-from studypilot import config
+from studypilot import config, demo
 from studypilot.embeddings import LocalEmbedder
 from studypilot.library import DocumentInfo, Library
 from studypilot.llm import LLM, OpenAICompatibleLLM
@@ -18,10 +18,21 @@ from studypilot.spaces import open_space, remove_old_spaces
 from studypilot.storage import Database
 
 EVERYTHING = "everything"
+# Everything else in the session belongs to one workspace, so it is dropped on a change.
+_KEPT_IN_SESSION = ("space", "llm_provider", "llm_key", "_llm", "_llm_settings")
 
 
 # --- Workspace --------------------------------------------------------------------------
 def workspace() -> Path:
+    """Where the open files and scores live. The demo has its own place."""
+    if not in_demo():
+        return _own_space()
+    if st.query_params.get("demo") != "1":
+        st.query_params["demo"] = "1"  # so a refresh, or a shared link, opens the demo too
+    return _own_space() / "demo"
+
+
+def _own_space() -> Path:
     """Where this visitor's data lives.
 
     On your own computer there is one workspace. On a public site each visitor gets a
@@ -39,6 +50,34 @@ def workspace() -> Path:
     return folder
 
 
+# --- Demo ---------------------------------------------------------------------------------
+def in_demo() -> bool:
+    if "demo" not in st.session_state:
+        st.session_state["demo"] = st.query_params.get("demo") == "1"
+    return st.session_state["demo"]
+
+
+def open_demo() -> None:
+    demo.open_demo(workspace(), _LazyEmbedder())
+
+
+def start_demo() -> None:
+    _change_workspace(to_demo=True)
+    demo.restart_demo(workspace())
+
+
+def leave_demo() -> None:
+    _change_workspace(to_demo=False)
+    st.query_params.pop("demo", None)
+
+
+def _change_workspace(to_demo: bool) -> None:
+    for name in list(st.session_state):
+        if name not in _KEPT_IN_SESSION:
+            del st.session_state[name]
+    st.session_state["demo"] = to_demo
+
+
 @st.cache_resource(ttl=3600, show_spinner=False)
 def _clean_up(root: str) -> int:
     return remove_old_spaces(Path(root))  # the cache makes this run once an hour
@@ -53,7 +92,8 @@ class _LazyEmbedder:
     """Loads the model only when something needs it, so pages open instantly."""
 
     def embed_documents(self, texts):
-        return _embedder().embed_documents(texts)
+        saved = demo.saved_vectors(texts)  # the sample lectures need no model at all
+        return _embedder().embed_documents(texts) if saved is None else saved
 
     def embed_query(self, text):
         return _embedder().embed_query(text)
@@ -129,7 +169,7 @@ def llm() -> LLM | None:
         st.session_state["_llm_settings"] = settings
     model = st.session_state["_llm"]
     if config.is_multiuser() and not st.session_state.get("llm_key"):
-        return SharedLLM(model, _shared_quota(), workspace().name)  # the site owner's key
+        return SharedLLM(model, _shared_quota(), _own_space().name)  # the site owner's key
     return model
 
 

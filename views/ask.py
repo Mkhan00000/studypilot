@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from studypilot import demo
+from studypilot.generation import normalise_label
 from studypilot.qa import Answer, answer_question, passages, plain_text
 from ui import state
 from ui.components import (
@@ -11,6 +13,7 @@ from ui.components import (
     md,
     need_documents,
     page_header,
+    recorded_note,
     source_list,
 )
 
@@ -26,6 +29,9 @@ database = state.database()
 # Each choice of material has its own conversation, and it is still there after a refresh.
 chat = [Answer.from_dict(saved) for saved in database.chat(doc_ids)]
 model = state.llm()
+# The sample lecture has recorded answers. They need no key, and the demo always uses them.
+recorded = {normalise_label(a.question): a for a in demo.ready_answers(documents)
+            if model is None or state.in_demo()}
 
 
 def show(answer: Answer) -> None:
@@ -47,6 +53,8 @@ def show(answer: Answer) -> None:
             else:
                 st.markdown("Try the words your lecturer uses, or check that you have picked "
                             "the right file under “Studying”.")
+        if answer == recorded.get(normalise_label(answer.question)):
+            recorded_note()
 
 
 def pages_only(question: str) -> Answer:
@@ -61,7 +69,9 @@ def pages_only(question: str) -> Answer:
 def ask(question: str) -> None:
     st.session_state["failed_question"] = question  # until it works
     with friendly_errors(), st.spinner("Searching your material"):
-        if model is None:
+        if ready := recorded.get(normalise_label(question)):
+            answer = ready
+        elif model is None:
             answer = pages_only(question)
         else:
             history = [(a.question, plain_text(a.text)) for a in chat if a.found]
@@ -75,12 +85,23 @@ def ask(question: str) -> None:
 
 
 if model is None:
-    key_notice("Until then, you can still search and see the pages that match best.")
+    key_notice("Until then, you can still search and see the pages that match best.",
+               in_demo="Click a question, or type your own. Without an AI key, your own questions "
+                       "show the pages that match best.")
 
 for past in chat:
     show(past)
 
-if not chat:
+asked = {normalise_label(answer.question) for answer in chat}
+unasked = [answer.question for key, answer in recorded.items() if key not in asked]
+if unasked:
+    st.markdown("**Try one of these**")
+    with st.container(horizontal=True):
+        for suggestion in unasked:
+            if st.button(suggestion, key=f"recorded_{suggestion}"):
+                st.session_state["queued_question"] = suggestion
+                st.rerun()
+elif not chat:
     st.markdown("**Try one of these**")
     topics = [(document, topic) for document in documents for topic in document.topics]
     step = max(1, len(topics) // 4)
@@ -90,7 +111,7 @@ if not chat:
                          key=f"try_{document.id}_{topic.name}"):
                 st.session_state["queued_question"] = f"Explain the main idea of {topic.name}"
                 st.rerun()
-elif st.button("Start a new conversation", icon=":material/restart_alt:", type="tertiary"):
+if chat and st.button("Start a new conversation", icon=":material/restart_alt:", type="tertiary"):
     database.clear_chat(doc_ids)
     st.rerun()
 

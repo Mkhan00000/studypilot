@@ -6,7 +6,7 @@ from studypilot import config, demo
 from studypilot.errors import StudyPilotError
 from studypilot.library import DocumentInfo
 from studypilot.spaces import KEEP_DAYS
-from ui import state
+from ui import state, tour
 from ui.components import esc, friendly_errors, md, page_header, plural, stats
 
 
@@ -79,10 +79,29 @@ def samples(documents: list[DocumentInfo]) -> None:
                 open_sample(name)
 
 
-def summary(document: DocumentInfo) -> None:
+def demo_invite() -> None:
+    with st.container(border=True, horizontal=True, vertical_alignment="center"):
+        st.markdown("**See it work first.** A sample lecture with example progress. Nothing to "
+                    "upload, and no API key.", width="stretch")
+        if st.button("Try the demo", type="primary", icon=":material/play_arrow:"):
+            state.start_demo()
+            st.rerun()
+
+
+def demo_start(document: DocumentInfo) -> None:
+    """The first page of the demo."""
+    page_header("Try StudyPilot with a sample lecture",
+                f"{document.short_name}, as if you had just uploaded it. Follow the six stops, or "
+                "click around.")
+    tour.stops()
+    summary(document, "What StudyPilot found in it")
+    document_row(document)
+
+
+def summary(document: DocumentInfo, title: str = "") -> None:
     """What we found in a file that was just added."""
     with st.container(border=True):
-        st.subheader(f"{md(document.short_name)} is ready", anchor=False)
+        st.subheader(title or f"{md(document.short_name)} is ready", anchor=False)
         stats([
             (document.total_pages, f"{document.unit}s"),
             (f"{document.word_count:,}", "words"),
@@ -94,6 +113,8 @@ def summary(document: DocumentInfo) -> None:
                 f"{plural(document.pages_without_text, document.unit)} had no readable text "
                 "(pictures only), so StudyPilot cannot use them."
             )
+        if state.in_demo():
+            return  # the six stops already link to every page
         with st.container(horizontal=True):
             st.page_link("views/ask.py", label="Ask a question", icon=":material/chat:")
             st.page_link("views/exam.py", label="Take a mock exam", icon=":material/quiz:")
@@ -123,7 +144,8 @@ def document_row(document: DocumentInfo) -> None:
                 f"about {document.reading_minutes} min to read"
             )
         with right:
-            if st.button("Delete", key=f"delete_{document.id}", type="tertiary"):
+            if not state.in_demo() and st.button("Delete", key=f"delete_{document.id}",
+                                                 type="tertiary"):
                 confirm_delete(document)
         with st.expander(f"Topics ({len(document.topics)})"):
             for topic in document.topics:
@@ -147,6 +169,10 @@ def improve_topics(old: DocumentInfo) -> None:
 
 
 documents = state.library().list()
+if state.in_demo():
+    demo_start(documents[0])
+    st.stop()
+
 if documents:
     page_header("Your material", "Add lectures here. Everything else in StudyPilot works from them.")
 else:
@@ -164,6 +190,8 @@ if config.is_multiuser():
         "restarts. To write answers, the AI service is sent parts of your files.",
         icon=":material/lock:")
 
+if not documents:
+    demo_invite()
 upload_box()
 for doc_id in st.session_state.get("just_added", []):
     if added := state.document(doc_id):
@@ -174,3 +202,5 @@ if documents:
     for item in documents:
         document_row(item)
 samples(documents)
+if documents:
+    demo_invite()

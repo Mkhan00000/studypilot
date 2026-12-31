@@ -3,7 +3,7 @@
 import streamlit as st
 
 from studypilot import config
-from ui import sidebar
+from ui import sidebar, state, tour
 from ui.components import friendly_errors
 from ui.theme import apply_theme
 
@@ -24,6 +24,9 @@ pages = [
 page = st.navigation(pages, position="hidden")  # drawn by the sidebar, under the brand
 sidebar.brand_and_links(pages)
 with friendly_errors():
+    if state.in_demo():
+        state.open_demo()
+        tour.bar(page.title)
     sidebar.controls()
 with friendly_errors():
     page.run()

@@ -49,6 +49,8 @@ def _model_status() -> None:
     settings = state.llm_settings()
     if settings.is_ready:
         label, css = f"{settings.provider.label} connected", "sp-status on"
+    elif state.in_demo():
+        label, css = "Demo, no AI key needed", "sp-status on"
     else:
         label, css = "No AI model connected", "sp-status"
     st.html(f'<div class="{css}"><i></i>{label}</div>')

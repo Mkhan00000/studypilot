@@ -53,6 +53,14 @@ h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
 .sp-switch[aria-checked="true"] i::after { transform: translateX(16px); background: #0E3233; }
 .sp-switch:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 6px; }
 
+/* The demo's guide */
+.st-key-demo_bar { background: var(--petrol-soft); border-radius: 12px; padding: 0.55rem 1rem; }
+.sp-tour { margin: 0; }
+@media (min-width: 900px) { .st-key-demo_bar { flex-wrap: nowrap; }  /* one line */
+  .st-key-demo_bar button { white-space: nowrap; } }
+.st-key-demo_stops a { padding-left: 0; }
+.sp-tour b { margin-right: 0.5rem; }
+
 /* Figures in a row */
 .sp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0;
   border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
