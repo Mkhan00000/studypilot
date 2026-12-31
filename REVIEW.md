@@ -47,6 +47,16 @@ I reviewed StudyPilot twice at once: as a hiring manager reading the code, and a
 | Medium | The AI's comment on an exam answer mixed up two questions and praised a point that was marked as missing. | The comment is gone. The list of key points and the model answer already show what to improve |
 | Medium | The dark mode switch reloaded the page, which reset the open flashcard. | It now changes the colours without a reload |
 
+## Found with the live Groq model
+
+| Severity | Problem | Fix |
+|---|---|---|
+| Critical | 2 of 3 calculation questions in the first live exam had a wrong answer marked as right. One explanation even said "The correct answer is 0.82, not 0.78", and 0.78 was marked. | The model works the answer out before it writes options. Python recalculates every sum in exams, cards, explanations and revision pages, and refuses wrong ones |
+| High | 2 of 18 facts on a revision page cited a slide that does not contain them. Asked for a fact from a title or summary slide, the model wrote one from memory. | A fact must share enough words with its page, or it is refused |
+| Medium | A question about precision and recall lost its recall point, because code kept only the first 4 key points. | No key point is dropped |
+| Medium | "List all the ways to..." missed a page that ranked 7th, because only 5 pieces were read. | Questions that ask for a full list read 10 |
+| Low | When the daily limit was used up, the app said to wait a minute. | It now says that today's allowance is used up, and what to do |
+
 ## Known risks that remain
 
 Nothing here is hidden, and each one has a reason.
@@ -64,6 +74,6 @@ Nothing here is hidden, and each one has a reason.
 ## Limits of this review
 
 - One reviewer built the app and also reviewed it. A second pair of eyes will find more.
-- The AI features were tested with a small free model on a normal computer. They were not tested with Groq or Gemini, because that needs a personal key. `scripts/evaluate_answers.py` measures any model you connect.
-- **A right page does not prove a right sentence.** With the small test model, one answer cited the correct page but described overfitting wrongly. Nothing in the app catches this yet, so students should open the original text for anything important.
+- The AI features were tested with a small free model, and with Groq on the two sample lectures. Gemini has not been tested. `scripts/evaluate_answers.py` measures any model you connect.
+- **A right page does not prove a right sentence.** With the small test model, one answer cited the correct page but described overfitting wrongly. Groq got the same question right, but wrong sentences are only caught when they contain a sum. Students should open the original text for anything important.
 - The GitHub workflow has not run yet, because the project is not on GitHub.

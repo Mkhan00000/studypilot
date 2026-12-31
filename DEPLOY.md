@@ -87,7 +87,7 @@ The first start takes a few minutes, because it installs everything. The first u
 
 | Choice | Result |
 |---|---|
-| **With your key** | Visitors can use every feature at once. StudyPilot allows 40 AI requests an hour per visitor and 200 for everyone together. A busy day can still use up your free limit. |
+| **With your key** | Visitors can use every feature at once. StudyPilot allows 40 AI requests an hour per visitor and 200 for everyone together. The free Groq key I tested allowed only 100 a day, so a few busy visitors can use it up. They can then paste their own key. |
 | **Without a key** | Remove the `GROQ_API_KEY` line. Visitors can use the samples, or paste their own key in the sidebar. |
 
 For a portfolio, using your key gives the best first impression. Groq's free plan has no card attached, so it cannot cost you money. You can delete the key at any time in the Groq console.
@@ -129,6 +129,6 @@ Open your app and click **Manage app** at the bottom right to see the log.
 |---|---|
 | The install fails | Check that Python 3.12 was chosen. To change it, delete the app and create it again. |
 | "No API key found" | Open the app's **Settings > Secrets**. The name must be exactly `GROQ_API_KEY`, with the key in quotes. |
-| "The free limit was reached" | Wait a minute. If it continues, the daily limit is used up. Try again tomorrow or paste another provider's key in the sidebar. |
+| "You have reached the free limit" | Wait a minute. If the message says that *today's* allowance is used up, try again later in the day or paste another provider's key in the sidebar. |
 | "No model called ..." | Free models change over time. Pick a current one from [Groq's list](https://console.groq.com/docs/models) and add `LLM_MODEL = "its-name"` to the secrets. |
 | The app stops with a memory error | Restart it from **Manage app**. Upload smaller files. |

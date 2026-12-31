@@ -38,6 +38,10 @@ Each entry says what was chosen, why, and what was given up.
 
 **Replies are checked before use.** Questions, cards and marks arrive as JSON. If something is wrong, the reason is sent back once for a correction. Broken items are dropped, and good ones are kept.
 
+**Python recalculates every sum.** In the first live exam, 2 of 3 calculation questions had a wrong answer marked as right. Asking a second model to check would cost requests and could make the same mistake. Python is free and exact. Only plain numbers are checked, and a question with a wrong sum is replaced.
+
+**"List all" questions read 10 pieces, others read 5.** More text costs tokens and can distract the model, so only questions that need many pages get it.
+
 **Small batches.** Groq's free plan allows only a few thousand tokens per minute. Five questions at a time stay under it. If the limit is reached halfway, the student gets the questions that are ready.
 
 ## Exams
@@ -57,6 +61,8 @@ Each entry says what was chosen, why, and what was given up.
 **Two steps: facts first, then the big picture.** Free AI plans cannot take a long lecture in one request. Each part gives its key facts, and a last request reads only those facts.
 
 **Code checks that every topic is there.** A real small model skipped 4 of 8 pages without saying so. Forgotten topics are asked for once more, and any that are still missing are named. The cost is up to one extra request per part.
+
+**A fact must be on its page.** Pushed for a fact from a summary slide, the live model wrote one from memory. Wrong facts shared 10% and 20% of their words with the slide, right ones 30% to 100%, so the limit is 25%. It comes from one lecture, and it is low on purpose.
 
 **The PDF always fits on one page.** The text gets smaller, step by step, until it fits. The number and length of facts are limited, so it stays readable.
 

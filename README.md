@@ -84,14 +84,15 @@ A short video is the fastest way to show this project to an employer. This scrip
 | 0:28 | **Mock exam.** Answer the last question and submit. Scroll to one wrong answer. | "It writes mock exams and explains each mistake. The AI judges my words, but code calculates the score." |
 | 0:38 | **Flashcards.** Press Space, then the right arrow, twice. | "Cards I miss come back sooner." |
 | 0:43 | **Revise in 10 minutes.** Scroll slowly, then switch on dark mode. | "Before an exam, the whole lecture fits on one page." |
-| 0:50 | **Dashboard.** Stop on the weak areas. | "And it tells me what to revise next. I measured the search, and more than 340 tests check the code. The link is below." |
+| 0:50 | **Dashboard.** Stop on the weak areas. | "And it tells me what to revise next. I measured the search, and more than 400 tests check the code. The link is below." |
 
 **Tips**
 
 - On Windows 11, press **Windows + Shift + R** to record part of the screen. Clipchamp, which comes with Windows, can cut the waiting time.
 - Record the screen first and your voice second. It is much easier to match them that way.
 - Add captions, because many people watch without sound.
-- Read each answer before you record it, and compare it with the page it cites. A small model got the overfitting answer partly wrong. If an answer looks wrong, ask another question and do not hide the problem in an interview.
+- Read each answer before you record it, and compare it with the page it cites. Both questions in this script worked with Groq, but the wording changes a little each time. If an answer looks wrong, ask another question and do not hide the problem in an interview.
+- Do not practise too often on the same day. The free Groq key I tested allowed 100 requests a day, and a question uses 1 to 4 of them.
 
 ## How it works
 
@@ -115,7 +116,7 @@ A short video is the fastest way to show this project to an employer. This scrip
      v           v
  retrieval.py       search by meaning + search by exact words, merged
      |
-     |  best 5 pieces, labelled [S1] to [S5]
+     |  best 5 pieces (10 for "list all"), labelled [S1], [S2]...
      v
  llm.py             Groq, Gemini or Ollama writes the text
      |
@@ -124,6 +125,7 @@ A short video is the fastest way to show this project to an employer. This scrip
      |
      +--> qa.py          answers
      +--> exam.py        questions   --> scoring.py  marks
+     |      arithmetic.py  recalculates every sum
      +--> flashcards.py  cards       --> storage.py  progress (SQLite)
      +--> explain.py     explanations        |
      +--> revise.py      one-page summary    v
@@ -162,7 +164,7 @@ tests/                 automatic tests
 
 ## Quality checks
 
-Run the tests. There are more than 340, and they need no API key:
+Run the tests. There are more than 400, and they need no API key:
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -197,7 +199,17 @@ python scripts/evaluate_answers.py
 | 4 follow-ups about something else, such as "Who won the World Cup?" | 4 refused |
 | 10 trick questions about things the lectures never explain | 9 refused |
 
-This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals, not whether each sentence is true. One answer counted as right cited the correct page but said that overfitting gives a *high* training error, when it is low. Larger models should make fewer such mistakes, but I have not measured that.
+This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals, not whether each sentence is true. One answer counted as right cited the correct page but said that overfitting gives a *high* training error, when it is low. 
+**With Groq (`openai/gpt-oss-120b`, the default)** 19 different questions were asked on 31 December 2026, and every cited page was compared with the lecture:
+
+| Checked one by one | Result |
+|---|---|
+| 15 questions the lectures answer | 15 answered, no wrong page |
+| 4 questions they do not, such as "Who invented backpropagation?" | 4 refused |
+| 10 flashcards | 10 right, with the right page |
+| 30 exam questions written after the fix below | 30 right answer keys, with the right page |
+
+The first live exam was not good: **2 of its 3 calculation questions had the wrong answer marked as right.** The model chose an answer before it did the calculation. Now it must show its working first, and Python recalculates every sum. This is still a small check on two short lectures, so read the page when an answer matters.
 
 ## Security and privacy
 
@@ -215,7 +227,7 @@ When an AI model is connected, your questions and the matching parts of your fil
 
 - **Splitting text decides what search can find.** Keeping each piece on one page made exact citations simple.
 - **Meaning search is weak on short terms.** I found this by measuring, then fixed it by adding keyword search.
-- **Prompts are requests, not guarantees.** Models invented sources and miscounted, so every reply is checked in code.
+- **Prompts are requests, not guarantees.** Models invented sources and got sums wrong, so every reply is checked in code.
 - **"I don't know" has to be designed.** Too strict is also wrong: at first, a small model refused half of the questions asked in everyday words.
 - **Free limits shape the design.** Small batches and saving partial results keep the app usable.
 
@@ -223,8 +235,9 @@ When an AI model is connected, your questions and the matching parts of your fil
 
 - Scanned pages and pictures have no text, so they are skipped. Use a free OCR tool first.
 - The search model is made for English.
-- AI-written questions can be wrong. Each one shows its page so you can check it.
-- The AI features were measured with one small free model only. Run `scripts/evaluate_answers.py` to measure yours.
+- AI-written questions can be wrong. Sums are recalculated, but wrong words cannot be caught this way. Each question shows its page so you can check it.
+- Free AI limits are small. The Groq key I tested allowed 100 requests a day. A question uses 1 to 4, an exam about 3, ten flashcards 2 and a revision page about 3.
+- The 50-question check has not been run on Groq, because it needs most of a day's free requests. Gemini has not been tested.
 - Very long files are summarised from evenly spread samples. Topics that did not fit are named on the page.
 - Marks for short answers are a guide, not an official grade.
 
