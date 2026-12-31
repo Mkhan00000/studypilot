@@ -33,6 +33,9 @@ def _story(name, sheet, topic_of, label_of, size) -> list:
             story.append(paragraph(
                 f"• <b>{safe(point.term)}:</b> {safe(point.fact)} {badge(label_of(point.page))}",
                 style(size, after=0.5, indent=6)))
+    if sheet.missing:
+        names = ", ".join(safe(topic) for topic in sheet.missing)
+        story.append(paragraph(f"Not on this page: {names}", style(size, colour=MUTED, before=4)))
     if sheet.questions:
         story.append(paragraph("Test yourself", style(size + 1, bold=True, colour=PETROL, before=6, after=1)))
         for number, item in enumerate(sheet.questions, start=1):

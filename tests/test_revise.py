@@ -14,6 +14,8 @@ from studypilot.revise import (
     Point,
     QuickQuestion,
     RevisionSheet,
+    fair_share,
+    forgotten_topics,
     make_sheet,
     split_into_parts,
 )
@@ -26,8 +28,16 @@ def lecture(pages: int, words: int = 100) -> list[Chunk]:
 
 
 def facts(*sources, prefix="Fact"):
-    return {"points": [{"source": f"S{s}", "term": f"Term {s}", "fact": f"{prefix} about source {s}."}
+    return {"points": [{"source": f"S{s}", "term": f"{prefix} {s}", "fact": f"{prefix} about source {s}."}
                        for s in sources]}
+
+
+def one_topic(page):
+    return "Everything"
+
+
+def topic_per_page(page):
+    return f"Topic {page}"
 
 
 def finish(*numbers):
@@ -39,10 +49,36 @@ FINISH = finish(1, 2, 3)
 
 
 def test_pages_come_from_the_source_and_not_from_the_model():
-    sheet = make_sheet(FakeLLM(facts(2, 4, 5), FINISH), lecture(5))
+    sheet = make_sheet(FakeLLM(facts(2, 4, 5), FINISH), lecture(5), one_topic)
     assert [point.page for point in sheet.points] == [2, 4, 5]
     assert [question.page for question in sheet.questions] == [2, 4, 5]
-    assert sheet.pages_read == [1, 2, 3, 4, 5] and sheet.big_picture == "It all fits."
+    assert sheet.missing == [] and sheet.big_picture == "It all fits."
+
+
+def test_forgotten_topics_are_asked_for_again():
+    llm = FakeLLM(facts(1, 3), facts(1, 2, prefix="Second try"), FINISH)
+    sheet = make_sheet(llm, lecture(4), topic_per_page)
+    assert [point.page for point in sheet.points] == [1, 2, 3, 4] and sheet.missing == []
+    second_request = llm.calls[1]["messages"][0]["content"]
+    assert "word2" in second_request and "word4" in second_request and "word1 " not in second_request
+
+
+def test_topics_that_are_still_missing_are_named():
+    llm = FakeLLM(facts(1, 3), facts(1, prefix="Second try"), FINISH)
+    assert make_sheet(llm, lecture(4), topic_per_page).missing == ["Topic 4"]
+    llm = FakeLLM(facts(1, 3), RateLimitedError("wait"), finish(1, 2, 2))
+    assert make_sheet(llm, lecture(4), topic_per_page).missing == ["Topic 2", "Topic 4"]
+
+
+def test_a_title_slide_needs_no_fact():
+    title = Chunk("d-0", "d", 9, "", "Neural networks")
+    assert make_sheet(FakeLLM(facts(1, 2), finish(1, 2, 2)), [*lecture(2), title], topic_per_page).missing == []
+
+
+def test_every_topic_gets_space_before_any_topic_gets_more():
+    points = [Point(f"T{n}", "F", page) for n, page in enumerate([1] * 10 + [2] * 3 + [3])]
+    kept = [point.page for point in fair_share(points, 6, topic_per_page)]
+    assert kept == [1, 1, 1, 2, 2, 3]
 
 
 def test_every_part_of_a_long_lecture_is_read():
@@ -53,45 +89,45 @@ def test_every_part_of_a_long_lecture_is_read():
     assert all(sum(len(c.text.split()) for c in part) <= PART_WORDS for part in parts)
 
 
-def test_a_very_long_lecture_is_sampled_evenly_and_says_so():
+def test_a_very_long_lecture_is_sampled_evenly():
     llm = FakeLLM(*[facts(1, 2, prefix=f"Part {n}") for n in range(MAX_PARTS)], FINISH)
-    sheet = make_sheet(llm, lecture(400))
+    sheet = make_sheet(llm, lecture(400), one_topic)
     assert len(llm.calls) == MAX_PARTS + 1
-    assert len(sheet.pages_read) < 60 and max(sheet.pages_read) > 350
+    assert sheet.points[0].page == 1 and sheet.points[-1].page > 300
 
 
 def test_it_never_grows_beyond_one_page_of_points():
-    many = {"points": [{"source": "S1", "term": "T", "fact": f"Fact number {n}."} for n in range(60)]}
-    assert len(make_sheet(FakeLLM(many, FINISH), lecture(3)).points) == MAX_POINTS
+    many = {"points": [{"source": "S1", "term": f"T{n}", "fact": "A fact."} for n in range(60)]}
+    assert len(make_sheet(FakeLLM(many, FINISH), lecture(3), one_topic).points) == MAX_POINTS
 
 
 def test_long_and_repeated_facts_are_dropped():
     reply = facts(1)
     reply["points"] += [{"source": "S2", "term": "Long", "fact": "word " * (MAX_FACT_WORDS + 1)},
-                        {"source": "S3", "term": "Again", "fact": "Fact about source 1."},
+                        {"source": "S3", "term": "fact 1", "fact": "The same idea in other words."},
                         {"source": "S9", "term": "Invented", "fact": "No such source."}]
-    assert len(make_sheet(FakeLLM(reply, finish(1, 1, 1)), lecture(3)).points) == 1
+    assert len(make_sheet(FakeLLM(reply, finish(1, 1, 1)), lecture(3), one_topic).points) == 1
 
 
 def test_one_bad_part_does_not_lose_the_rest():
-    sheet = make_sheet(FakeLLM("nonsense", "nonsense", facts(1, prefix="Good"), finish(1, 1, 1)), lecture(20))
-    assert len(sheet.points) == 1 and 1 not in sheet.pages_read
+    sheet = make_sheet(FakeLLM("nonsense", "nonsense", facts(1, prefix="Good"), finish(1, 1, 1)), lecture(20), one_topic)
+    assert len(sheet.points) == 1 and sheet.points[0].page > 1
 
 
 def test_reaching_the_free_limit_keeps_what_was_made():
-    sheet = make_sheet(FakeLLM(facts(1, 2, 3), RateLimitedError("wait"), RateLimitedError("wait")), lecture(20))
+    sheet = make_sheet(FakeLLM(facts(1, 2, 3), RateLimitedError("wait"), RateLimitedError("wait")), lecture(20), one_topic)
     assert len(sheet.points) == 3 and sheet.big_picture == "" and sheet.questions == []
 
 
 def test_total_failure_is_a_clear_error():
     with pytest.raises(BadLLMOutputError):
-        make_sheet(FakeLLM("nonsense", "nonsense"), lecture(2))
+        make_sheet(FakeLLM("nonsense", "nonsense"), lecture(2), one_topic)
     with pytest.raises(BadLLMOutputError, match="no text"):
-        make_sheet(FakeLLM(), [])
+        make_sheet(FakeLLM(), [], one_topic)
 
 
 def test_saved_and_loaded_unchanged(database):
-    sheet = RevisionSheet("Big", [Point("T", "F", 1)], [QuickQuestion("Q", "A", 1)], [1, 2])
+    sheet = RevisionSheet("Big", [Point("T", "F", 1)], [QuickQuestion("Q", "A", 1)], ["Topic 2"])
     database.save_revision_sheet("d", sheet.to_dict())
     assert RevisionSheet.from_dict(database.revision_sheet("d")) == sheet
     database.forget_document("d")
@@ -104,7 +140,10 @@ def test_ready_made_sheets_are_valid_and_print_on_one_page(library, database, na
     sheet = demo.ready_sheet(document)
     assert len(sheet.points) <= MAX_POINTS and len(sheet.questions) == 3
     assert all(len(point.fact.split()) <= MAX_FACT_WORDS for point in sheet.points)
-    assert {item.page for item in [*sheet.points, *sheet.questions]} <= set(sheet.pages_read)
+    assert {item.page for item in [*sheet.points, *sheet.questions]} <= set(range(1, document.total_pages + 1))
+    chunks = library.store([document.id]).chunks
+    opening_and_closing = {"Neural Networks: The Basics", "Summary"}  # slides that teach nothing new
+    assert set(forgotten_topics(chunks, sheet.points, document.topic_of)) <= opening_and_closing
     pdf = extract("a.pdf", sheet_to_pdf(document.short_name, sheet, document.topic_of, document.page_label))
     assert pdf.total_pages == 1 and sheet.points[-1].term in pdf.pages[0].text
 
@@ -112,6 +151,6 @@ def test_ready_made_sheets_are_valid_and_print_on_one_page(library, database, na
 def test_the_fullest_sheet_still_prints_on_one_page():
     points = [Point("A term of four", "bigger " * MAX_FACT_WORDS, n) for n in range(MAX_POINTS)]
     questions = [QuickQuestion("answer " * MAX_ANSWER_WORDS, "answer " * MAX_ANSWER_WORDS, 1)] * 3
-    sheet = RevisionSheet("picture " * 45, points, questions, [1])
+    sheet = RevisionSheet("picture " * 45, points, questions, ["Missing topic"] * 3)
     pdf = sheet_to_pdf("Name", sheet, lambda page: f"Topic {page % MAX_TOPICS}", lambda page: f"p. {page}")
     assert extract("a.pdf", pdf).total_pages == 1

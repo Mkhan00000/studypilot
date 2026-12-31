@@ -15,7 +15,6 @@ from ui.components import (
     md,
     need_documents,
     page_header,
-    plural,
     timer,
 )
 
@@ -35,7 +34,7 @@ def make(document: DocumentInfo, label: str, main: bool) -> None:
         with friendly_errors():
             bar = st.progress(0.0, text="Reading the lecture. Stay on this page, it can take a minute")
             chunks = state.retriever([document]).store.chunks
-            sheet = make_sheet(model, chunks, lambda done: bar.progress(
+            sheet = make_sheet(model, chunks, document.topic_of, lambda done: bar.progress(
                 done, text="Picking the most important facts"))
             database.save_revision_sheet(document.id, sheet.to_dict())
             st.rerun()
@@ -61,10 +60,11 @@ def show(document: DocumentInfo, sheet: RevisionSheet) -> None:
         for number, item in enumerate(sheet.questions, start=1):
             with st.expander(f"{number}. {md(item.question)}"):
                 st.markdown(f"{md(item.answer)} {cite(document.id, item.page)}")
-    left_out = document.total_pages - document.pages_without_text - len(sheet.pages_read)
-    if left_out > 0:
-        st.warning(f"This file is long, so {plural(left_out, document.unit)} could not be included. "
-                   "Upload one lecture at a time to cover everything.", icon=":material/info:")
+    if sheet.missing:
+        pages = {topic.name: topic.pages for topic in document.topics}
+        names = ", ".join(f"{md(topic)} {cite(document.id, pages[topic][0]) if topic in pages else ''}"
+                          for topic in sheet.missing)
+        st.warning(f"Not on this page, so read it in your lecture: {names}", icon=":material/info:")
 
 
 def balance(sections: list) -> tuple[list, list]:

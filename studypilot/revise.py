@@ -3,6 +3,9 @@
 A free AI plan cannot read a long lecture in one go, so this works in two steps. First the
 model picks the most important facts from each part. Then it reads only those facts and
 writes the big picture and three questions. Pages and topics are added by code, as always.
+
+Models like to write everything about one page and forget others. So code checks that every
+topic has a fact, asks again about forgotten ones, and names any that are still missing.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from dataclasses import asdict, dataclass
 from . import prompts
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
-from .generation import parse_items, required_text
+from .generation import normalise_label, parse_items, required_text
 from .llm import LLM, chat_json
 from .retrieval import spread_sample
 
@@ -24,7 +27,10 @@ MAX_FACT_WORDS = 30
 MAX_ANSWER_WORDS = 30  # also for the questions
 QUESTIONS = 3
 PART_WORDS = 1100
-MAX_PARTS = 4  # a longer lecture is sampled evenly, and the page says so
+MAX_PARTS = 4  # a longer lecture is sampled evenly
+MIN_TOPIC_WORDS = 30  # a title slide needs no fact
+
+TopicOf = Callable[[int], str]  # page -> topic name
 
 
 @dataclass(frozen=True)
@@ -46,7 +52,7 @@ class RevisionSheet:
     big_picture: str
     points: list[Point]
     questions: list[QuickQuestion]
-    pages_read: list[int]  # so the student knows if something was left out
+    missing: list[str]  # topics without a fact, so the student knows what to read elsewhere
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -57,10 +63,10 @@ class RevisionSheet:
             saved["big_picture"],
             [Point(**point) for point in saved["points"]],
             [QuickQuestion(**question) for question in saved["questions"]],
-            saved["pages_read"],
+            saved["missing"],
         )
 
-    def sections(self, topic_of: Callable[[int], str]) -> list[tuple[str, list[Point]]]:
+    def sections(self, topic_of: TopicOf) -> list[tuple[str, list[Point]]]:
         """Points grouped by topic, in the order of the lecture."""
         grouped: dict[str, list[Point]] = {}
         for point in sorted(self.points, key=lambda point: point.page):
@@ -69,17 +75,18 @@ class RevisionSheet:
 
 
 def make_sheet(
-    llm: LLM, chunks: list[Chunk], on_progress: Callable[[float], None] = lambda done: None
+    llm: LLM,
+    chunks: list[Chunk],
+    topic_of: TopicOf,
+    on_progress: Callable[[float], None] = lambda done: None,
 ) -> RevisionSheet:
     parts = split_into_parts(chunks)
     share = math.ceil(MAX_POINTS / max(len(parts), 1))
     points: list[Point] = []
-    pages_read: set[int] = set()
     problem: LLMError = BadLLMOutputError("There is no text to summarise.")
     for number, part in enumerate(parts, start=1):
         try:
-            points += _points_from(llm, part, share, points)
-            pages_read.update(chunk.page for chunk in part)
+            points += _points_from(llm, part, share, points, topic_of)
         except BadLLMOutputError as error:
             problem = error  # one bad part should not lose the others
         except LLMError as error:
@@ -90,9 +97,31 @@ def make_sheet(
         on_progress(number / (len(parts) + 1))
     if not points:
         raise problem
-    points = points[:MAX_POINTS]
+    points = fair_share(points, MAX_POINTS, topic_of)
     big_picture, questions = _finish(llm, points)
-    return RevisionSheet(big_picture, points, questions, sorted(pages_read))
+    return RevisionSheet(big_picture, points, questions, forgotten_topics(chunks, points, topic_of))
+
+
+def forgotten_topics(chunks: list[Chunk], points: list[Point], topic_of: TopicOf) -> list[str]:
+    """Topics with real text but no fact, in the order of the lecture."""
+    words: dict[str, int] = {}
+    for chunk in chunks:
+        topic = topic_of(chunk.page)
+        words[topic] = words.get(topic, 0) + len(chunk.text.split())
+    covered = {topic_of(point.page) for point in points}
+    return [topic for topic, count in words.items() if count >= MIN_TOPIC_WORDS and topic not in covered]
+
+
+def fair_share(points: list[Point], count: int, topic_of: TopicOf) -> list[Point]:
+    """At most `count` points: one from every topic first, then a second one, and so on."""
+    turns: dict[str, int] = {}
+    ranked = []
+    for point in points:
+        topic = topic_of(point.page)
+        turns[topic] = turns.get(topic, 0) + 1
+        ranked.append((turns[topic], point))
+    ranked.sort(key=lambda entry: entry[0])
+    return sorted((point for _turn, point in ranked[:count]), key=lambda point: point.page)
 
 
 def split_into_parts(chunks: list[Chunk]) -> list[list[Chunk]]:
@@ -109,7 +138,21 @@ def split_into_parts(chunks: list[Chunk]) -> list[list[Chunk]]:
     return parts
 
 
-def _points_from(llm: LLM, part: list[Chunk], count: int, so_far: list[Point]) -> list[Point]:
+def _points_from(
+    llm: LLM, part: list[Chunk], count: int, so_far: list[Point], topic_of: TopicOf
+) -> list[Point]:
+    points = _ask(llm, part, count, so_far)
+    forgotten = forgotten_topics(part, so_far + points, topic_of)
+    if forgotten:
+        again = [chunk for chunk in part if topic_of(chunk.page) in forgotten]
+        try:
+            points += _ask(llm, again, min(2 * len(forgotten), count), so_far + points)
+        except LLMError:
+            pass  # these topics are then listed as missing
+    return fair_share(points, count, topic_of)
+
+
+def _ask(llm: LLM, part: list[Chunk], count: int, so_far: list[Point]) -> list[Point]:
     def parse_point(raw: dict, chunk: Chunk) -> Point:
         term, fact = (required_text(raw, key, chunk.text) for key in ("term", "fact"))
         if len(fact.split()) > MAX_FACT_WORDS:
@@ -118,18 +161,14 @@ def _points_from(llm: LLM, part: list[Chunk], count: int, so_far: list[Point]) -
         fact = re.sub(rf"^{re.escape(term)}\s*[:=-]\s*", "", fact, flags=re.IGNORECASE)
         return Point(term.rstrip(":. "), fact, chunk.page)
 
-    seen = {_label(point) for point in so_far}
+    seen = {normalise_label(point.term) for point in so_far}
     found = chat_json(
         llm,
         prompts.REVISE_SYSTEM,
         prompts.revise_request(part, count),
-        lambda data: parse_items(data, "points", part, parse_point, _label, seen),
+        lambda data: parse_items(data, "points", part, parse_point, lambda p: p.term, seen),
     )
-    return [point for _chunk, point in found[:count]]
-
-
-def _label(point: Point) -> str:
-    return point.fact
+    return [point for _chunk, point in found]
 
 
 def _finish(llm: LLM, points: list[Point]) -> tuple[str, list[QuickQuestion]]:
