@@ -302,6 +302,8 @@ This is the best story in the project for an interview: *I measured, found a wea
 
 The first version refused 4 of the 8 everyday questions, although search had found the right page for all of them. That showed exactly where the problem was: not in the search, but in the last step. The "second look" in section 6 came from this.
 
+These numbers have a blind spot. One answer was counted as right because it cited the correct page, but it said that overfitting gives a *high* training error. It is low. Always read some answers yourself, because a good score can hide a wrong sentence.
+
 **In the code:** `scripts/evaluate_retrieval.py`, `scripts/evaluate_answers.py` and the two question files in `tests/`.
 
 **Test yourself**

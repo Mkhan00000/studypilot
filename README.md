@@ -79,7 +79,7 @@ A short video is the fastest way to show this project to an employer. This scrip
 | Time | Show | Say |
 |---|---|---|
 | 0:00 | The **Your material** page. Point at the page count and topics. | "Reading slides feels like studying, but most of it is forgotten. StudyPilot turns a lecture into practice. It reads every page and prepares the search on my own computer." |
-| 0:10 | **Ask questions.** Type: *Why does my model do badly on new data?* Click the yellow page badge. | "I ask in my own words. The answer is about overfitting, a word I never used. Every fact shows its page, and code checks that page, not the AI." |
+| 0:10 | **Ask questions.** Type: *Why does my model do badly on new data?* Click the yellow page badge. | "I ask in my own words. The answer is about overfitting, a word I never used. It shows the page, and code checks that the page is real." |
 | 0:22 | Type: *Who won the World Cup?* | "If the lecture does not cover something, it says so." |
 | 0:28 | **Mock exam.** Answer the last question and submit. Scroll to one wrong answer. | "It writes mock exams and explains each mistake. The AI judges my words, but code calculates the score." |
 | 0:38 | **Flashcards.** Press Space, then the right arrow, twice. | "Cards I miss come back sooner." |
@@ -91,7 +91,7 @@ A short video is the fastest way to show this project to an employer. This scrip
 - On Windows 11, press **Windows + Shift + R** to record part of the screen. Clipchamp, which comes with Windows, can cut the waiting time.
 - Record the screen first and your voice second. It is much easier to match them that way.
 - Add captions, because many people watch without sound.
-- Say only what you see working in the recording. If an answer looks wrong, ask another question and do not hide the problem in an interview.
+- Read each answer before you record it, and compare it with the page it cites. A small model got the overfitting answer partly wrong. If an answer looks wrong, ask another question and do not hide the problem in an interview.
 
 ## How it works
 
@@ -197,7 +197,7 @@ python scripts/evaluate_answers.py
 | 4 follow-ups about something else, such as "Who won the World Cup?" | 4 refused |
 | 10 trick questions about things the lectures never explain | 9 refused |
 
-This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals. It cannot judge how well an answer is written.
+This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals, not whether each sentence is true. One answer counted as right cited the correct page but said that overfitting gives a *high* training error, when it is low. Larger models should make fewer such mistakes, but I have not measured that.
 
 ## Security and privacy
 

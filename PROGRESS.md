@@ -18,3 +18,5 @@ One line per feature: what is done, and what is next.
 - **14. Dark mode and exam PDF:** done. The switch keeps your place on the page, and exam results download as a PDF. Next: the revision page.
 - **15. Revise in 10 minutes:** done. One page per lecture with facts, pages, weak areas, questions, a timer and a one-page PDF. Code checks that no topic is forgotten. Next: keyboard shortcuts.
 - **16. Flashcard shortcuts:** done. Space, arrow keys and U, checked with real key presses. Next: a full check with a real model.
+- **17. Checks with a real model:** done. Finished answers are measured with 50 questions. This found and fixed refused fair questions, wrong page numbers and a new question answered with the old answer. Next: the documents.
+- **18. Documents:** done. A 60-second video script in the README, INTERVIEW.md, and updated guides. A clean copy installs and passes every test. Next: add a real Groq key, check some answers by hand, deploy, and record the video.

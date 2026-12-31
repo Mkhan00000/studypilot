@@ -65,4 +65,5 @@ Nothing here is hidden, and each one has a reason.
 
 - One reviewer built the app and also reviewed it. A second pair of eyes will find more.
 - The AI features were tested with a small free model on a normal computer. They were not tested with Groq or Gemini, because that needs a personal key. `scripts/evaluate_answers.py` measures any model you connect.
+- **A right page does not prove a right sentence.** With the small test model, one answer cited the correct page but described overfitting wrongly. Nothing in the app catches this yet, so students should open the original text for anything important.
 - The GitHub workflow has not run yet, because the project is not on GitHub.
