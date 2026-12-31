@@ -396,3 +396,18 @@ def test_making_a_revision_page(workspace, monkeypatch):
     button(app, "Make my revision page").click().run()
     assert not app.error and "Tables are linked by keys" in words(app) and "Links tables" in words(app)
     assert "Links tables" in words(open_page("revise"))  # saved, so it is made only once
+
+
+def test_flashcard_keyboard_shortcuts(sample):
+    def shortcuts(app):
+        return {b.label: b.proto.shortcut for b in app.button if b.proto.shortcut}
+
+    app = open_page("flashcards")
+    assert shortcuts(app) == {"Show answer": "space"}
+    button(app, "Show answer").click().run()
+    assert shortcuts(app) == {"I don't know it": "left", "I know it": "right", "Show question": "space"}
+    button(app, "Show question").click().run()
+    assert shortcuts(app) == {"Show answer": "space"}  # flipped back, nothing recorded
+    button(app, "Show answer").click().run()
+    button(app, "I know it").click().run()
+    assert shortcuts(app) == {"Show answer": "space", "Undo last answer": "u"}

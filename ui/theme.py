@@ -85,6 +85,11 @@ h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
   padding: 0.05em 0.45em; white-space: nowrap; }
 @keyframes sp-flip { from { transform: rotateY(88deg); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
+.sp-keys { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.sp-keys kbd { font: inherit; border: 1px solid var(--line); border-radius: 5px; padding: 0 0.4em;
+  margin-left: 0.7em; }
+@media (hover: none) { .sp-keys { display: none; } }  /* phones have no keyboard */
+
 /* Mastery meters and the flashcard level bar */
 .sp-meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .sp-meter div { height: 100%; border-radius: 4px; background: var(--petrol); }

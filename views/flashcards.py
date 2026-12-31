@@ -49,6 +49,8 @@ def study_card(card: dict, early: bool) -> None:
                 f'<div class="face">{esc(card["front"])}</div>'
                 f'<div class="side"><span>{esc(card["topic"])}</span></div></div>')
     st.html(f'<div class="sp-scene">{body}</div>')
+    st.html('<p class="sp-keys">Keys: <kbd>Space</kbd> flip <kbd>←</kbd> I don\'t know it '
+            '<kbd>→</kbd> I know it <kbd>U</kbd> undo</p>')
 
     if not flipped:
         if st.button("Show answer", type="primary", width="stretch", shortcut="Space",
@@ -57,10 +59,13 @@ def study_card(card: dict, early: bool) -> None:
             st.rerun()
         return
     left, right = st.columns(2)
-    missed = left.button("I don't know it", width="stretch", shortcut="1",
+    missed = left.button("I don't know it", width="stretch", shortcut="Left",
                          key=f"miss_{card['id']}", icon=":material/replay:")
-    knew = right.button("I know it", type="primary", width="stretch", shortcut="2",
+    knew = right.button("I know it", type="primary", width="stretch", shortcut="Right",
                         key=f"know_{card['id']}", icon=":material/check:")
+    if st.button("Show question", type="tertiary", shortcut="Space", key=f"back_{card['id']}"):
+        st.session_state["flipped"] = None
+        st.rerun()
     if missed or knew:
         now = time.time()
         if early:
@@ -77,7 +82,7 @@ def study_card(card: dict, early: bool) -> None:
 def undo_button() -> None:
     """One wrong tap can hide a card for days, so the last answer can be taken back."""
     card = st.session_state.get("last_review")
-    if card and st.button("Undo last answer", type="tertiary", icon=":material/undo:"):
+    if card and st.button("Undo last answer", type="tertiary", icon=":material/undo:", shortcut="U"):
         database.restore_card(card)
         st.session_state.get("early_done", set()).discard(card["id"])
         del st.session_state["last_review"]
