@@ -11,6 +11,7 @@ import warnings
 from typing import Protocol
 
 import numpy as np
+from loguru import logger  # the log that fastembed writes to
 
 from . import config
 from .errors import EmbeddingError
@@ -54,10 +55,14 @@ class LocalEmbedder:
 
 def _load_model(model_class, model_name: str, cache_dir: str):
     """Use the copy on disk when there is one, so later runs work offline."""
+    logger.disable("fastembed")  # "not on disk yet" is normal on the first run, not an error
     try:
         return model_class(model_name, cache_dir=cache_dir, local_files_only=True)
     except Exception:
+        logger.enable("fastembed")  # a failed download is a real error, so show it
         return model_class(model_name, cache_dir=cache_dir)
+    finally:
+        logger.enable("fastembed")
 
 
 def normalise(vectors: np.ndarray) -> np.ndarray:
