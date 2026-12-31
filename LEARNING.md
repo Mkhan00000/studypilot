@@ -185,12 +185,15 @@ Question: What does the learning rate do?
 Answer from the sources only, with a citation such as [S1] after each sentence.
 ```
 
-**How citations stay honest.** The model writes `[S1]`, never a page number. Our code knows that S1 is a chunk from page 4, so the code writes "p. 4". If the model writes `[S9]` when only 5 sources exist, the citation is removed. An answer with no valid citation is not shown at all. This guarantees that the page is real. It does not guarantee that the sentence is a perfect summary of it, so the original text is always one click away.
+**How citations stay honest.** The model writes `[S1]`, never a page number. Our code knows that S1 is a chunk from page 4, so the code writes "p. 4". If the model writes `[S9]` when only 5 sources exist, the citation is removed. An answer with no valid citation is not shown at all. This guarantees that the page is real.
 
-**How it says "I don't know".** There are two checks:
+Models also write a right fact with the wrong label. So the code compares the words of the sentence with every source. If another source clearly fits much better, that one is cited. It still cannot promise that the sentence is a perfect summary, so the original text is always one click away.
+
+**How it says "I don't know".** There are three steps:
 
 1. **Before the model.** If the closest chunk scores below 0.48, the question is unrelated and the model is not called.
 2. **Inside the model.** Some questions are close but not covered. "What is a B-tree index?" sounds like "decision trees" and passes the first check. The model is told to reply `NOT_FOUND` when the sources do not contain the answer.
+3. **A second look.** You write "my model does badly on new data", and the lecture says "overfitting". A small model may not see that this is the same thing and refuse. So before giving up, the app asks the model to restate the question in the lecture's own terms, and tries once more.
 
 **Follow-up questions.** After asking about the learning rate, you type "what happens if it is too large?". Searching for "it" finds nothing useful. So the model first rewrites the question as "what happens if the learning rate is too large?", and *that* is searched.
 
@@ -287,7 +290,17 @@ This is the best story in the project for an interview: *I measured, found a wea
 
 **Be honest about the limits.** There are 42 on-topic questions, written by the developer, about two sample lectures. The settings were also chosen with the same questions. The result shows the direction is right. It does not prove 94% on every lecture. A stronger test would use new lectures and questions written by other students.
 
-**In the code:** `scripts/evaluate_retrieval.py` and `tests/retrieval_questions.json`.
+**Measuring answers too.** Good search does not guarantee good answers. A second script asks a real model 42 questions and checks the result. There are two ways to be wrong: refusing a question the lecture answers, and answering one it does not cover. You must measure both, because fixing one can make the other worse.
+
+| Test set | Result |
+|---|---|
+| 24 direct questions, such as "What is data leakage?" | 24 answered, 24 with the right page |
+| 8 questions in everyday words, such as "Why does my model do badly on new data?" | 7 answered, 7 with the right page (first version: 4) |
+| 10 trick questions about things the lectures never explain | 9 refused |
+
+The first version refused 4 of the 8 everyday questions, although search had found the right page for all of them. That showed exactly where the problem was: not in the search, but in the last step. The "second look" in section 6 came from this.
+
+**In the code:** `scripts/evaluate_retrieval.py`, `scripts/evaluate_answers.py` and the two question files in `tests/`.
 
 **Test yourself**
 

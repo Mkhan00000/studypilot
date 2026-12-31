@@ -84,7 +84,7 @@ A short video is the fastest way to show this project to an employer. This scrip
 | 0:28 | **Mock exam.** Answer the last question and submit. Scroll to one wrong answer. | "It writes mock exams and explains each mistake. The AI judges my words, but code calculates the score." |
 | 0:38 | **Flashcards.** Press Space, then the right arrow, twice. | "Cards I miss come back sooner." |
 | 0:43 | **Revise in 10 minutes.** Scroll slowly, then switch on dark mode. | "Before an exam, the whole lecture fits on one page." |
-| 0:50 | **Dashboard.** Stop on the weak areas. | "And it tells me what to revise next. I measured the search, and more than 330 tests check the code. The link is below." |
+| 0:50 | **Dashboard.** Stop on the weak areas. | "And it tells me what to revise next. I measured the search, and more than 340 tests check the code. The link is below." |
 
 **Tips**
 
@@ -141,7 +141,7 @@ ui/                    theme, sidebar, charts and shared pieces
 views/                 one file per page
 assets/fonts/          fonts for the PDF files
 sample_data/           two sample lectures with an exam, cards and a revision page
-scripts/               search evaluation and sample file maker
+scripts/               search and answer evaluation, sample file maker
 tests/                 automatic tests
 .github/workflows/     runs the tests on every push to GitHub
 ```
@@ -162,7 +162,7 @@ tests/                 automatic tests
 
 ## Quality checks
 
-Run the tests. There are more than 330, and they need no API key:
+Run the tests. There are more than 340, and they need no API key:
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -181,7 +181,21 @@ python scripts/evaluate_retrieval.py
 | 18 short queries, meaning only | 67% | 83% |
 | 18 short queries, meaning + keywords | 94% | 100% |
 
-I wrote these questions for the two sample lectures. They show that adding keyword search helped, but they are too few to promise the same result on every lecture.
+These questions were written for the two sample lectures. They show that adding keyword search helped, but they are too few to promise the same result on every lecture.
+
+Measure finished answers, with the AI model you connected:
+
+```powershell
+python scripts/evaluate_answers.py
+```
+
+| Test set | Result |
+|---|---|
+| 24 direct questions, such as "What is data leakage?" | 24 answered, 24 with the right page |
+| 8 questions in everyday words, such as "Why does my model do badly on new data?" | 7 answered, 7 with the right page (first version: 4) |
+| 10 trick questions about things the lectures never explain | 9 refused |
+
+This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals. It cannot judge how well an answer is written.
 
 ## Security and privacy
 
@@ -200,7 +214,7 @@ When an AI model is connected, your questions and the matching parts of your fil
 - **Splitting text decides what search can find.** Keeping each piece on one page made exact citations simple.
 - **Meaning search is weak on short terms.** I found this by measuring, then fixed it by adding keyword search.
 - **Prompts are requests, not guarantees.** Models invented sources and miscounted, so every reply is checked in code.
-- **"I don't know" has to be designed.** One check runs before the model is called, and another uses the model's own judgement.
+- **"I don't know" has to be designed.** Too strict is also wrong: at first, a small model refused half of the questions asked in everyday words.
 - **Free limits shape the design.** Small batches and saving partial results keep the app usable.
 
 ## Known limits
@@ -208,7 +222,7 @@ When an AI model is connected, your questions and the matching parts of your fil
 - Scanned pages and pictures have no text, so they are skipped. Use a free OCR tool first.
 - The search model is made for English.
 - AI-written questions can be wrong. Each one shows its page so you can check it.
-- The AI features were developed with a small free model. Quality with other models has not been measured yet.
+- The AI features were measured with one small free model only. Run `scripts/evaluate_answers.py` to measure yours.
 - Very long files are summarised from evenly spread samples. Topics that did not fit are named on the page.
 - Marks for short answers are a guide, not an official grade.
 
@@ -216,7 +230,7 @@ When an AI model is connected, your questions and the matching parts of your fil
 
 1. Read scanned pages and diagrams with OCR.
 2. Show the original page image next to each citation.
-3. Add a larger test set with real lectures, and score answer quality as well as search.
+3. Add a larger test set with real lectures and questions from other students.
 4. Add accounts, so progress follows a student across devices.
 5. Plan revision by exam date.
 

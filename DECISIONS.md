@@ -24,13 +24,17 @@ Each entry says what was chosen, why, and what was given up.
 
 **Meaning search and keyword search together.** Meaning search alone put the right page first for only 67% of short queries such as "gini". With keyword search added, it was 94%. Rankings are merged by position (Reciprocal Rank Fusion), because the two raw scores use different scales.
 
-**Two checks for "not in your material".** If nothing is similar enough (0.48), the model is not called at all. This blocked 6 of 10 unrelated test questions and no real ones. The rest are close enough to need judgement, so the language model makes the final check. No single cut-off can do both jobs.
+**Two checks for "not in your material".** If nothing is similar enough (0.48), the model is not called at all. This blocked 6 of 10 unrelated test questions and no real ones. The rest are close enough to need judgement, so the language model makes the final check. No single cut-off can do both jobs: "How does a support vector machine work?" is not in the lectures, but it scores 0.74, higher than many real questions.
+
+**A second look before saying "not found".** A small model refused 4 of 8 questions asked in everyday words, although search had found the right page. Now it restates the question in the lecture's terms and tries once more. This costs up to 2 extra requests, only when the first reply is a refusal.
 
 ## The AI model
 
 **Groq by default, with Gemini and Ollama as options.** All have a free way to use them, and all accept the same chat format, so one class covers them. Paid models such as Claude and GPT were left out because the project must be free. `LLM_PROVIDER=custom` connects any other compatible server.
 
 **The model cites source numbers, never page numbers.** It writes `[S2]`, and code looks up the page. An invalid number is removed. An answer with no valid citation is not shown.
+
+**A wrong source number is corrected when the words are clear.** Models sometimes write a right fact with the wrong number. Code compares the words with every source, and changes the page only if another source fits much better. On 64 sample items it moved no correct page, and it repaired 707 of 756 numbers that were made wrong on purpose.
 
 **Replies are checked before use.** Questions, cards and marks arrive as JSON. If something is wrong, the reason is sent back once for a correction. Broken items are dropped, and good ones are kept.
 
@@ -40,7 +44,7 @@ Each entry says what was chosen, why, and what was given up.
 
 **Every question comes from a different part of the lecture where possible.** A test with a real small model showed why: it wrote all its questions from one slide.
 
-**The model finds key points, and code gives the marks.** The model must quote the student's own words as evidence, and code checks that the quote is real. This came from a real failure: the model gave credit using words the student never wrote.
+**The model finds key points, and code gives the marks.** The model must quote the student's own words as evidence, and code checks that the quote is real. This came from a real failure: the model gave credit using words the student never wrote. The model's own comments were removed, because they mixed up questions and contradicted the marks.
 
 **A marked exam always works.** Without an AI model, short answers are marked by key words, and the result is labelled as an estimate.
 
