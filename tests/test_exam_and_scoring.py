@@ -115,6 +115,13 @@ def test_short_answers_with_a_wrong_sum_are_replaced():
     assert [q.question for q in build(llm, mcq=0, short=2)] == ["Explain 2?", "Explain 3?"]
 
 
+def test_no_key_point_is_dropped():
+    """Seen live: a question about precision and recall lost its fifth point, the recall."""
+    points = ["TP is 9", "FP is 3", "FN is 5", "precision is 0.75", "recall is 0.64"]
+    question = build(FakeLLM({"questions": [raw_short(1, key_points=points)]}), mcq=0, short=1)[0]
+    assert question.key_points == points
+
+
 def test_repeated_questions_are_dropped():
     llm = FakeLLM({"questions": [raw_mcq(1), raw_mcq(1), raw_mcq(2)]}, {"questions": [raw_mcq(3)]})
     assert len({q.question for q in build(llm, mcq=3)}) == 3

@@ -16,6 +16,7 @@ from .llm import LLM
 DIFFICULTIES = ("easy", "medium", "hard")
 MAX_MCQ = 15
 MAX_SHORT = 6
+MAX_KEY_POINTS = 6
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,8 @@ def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random)
     points = [checked_text({"point": point}, "point", chunk.text) for point in raw["key_points"]]
     if not points:
         raise ValueError('"key_points" is empty')
+    if len(points) > MAX_KEY_POINTS:  # cutting the list would drop something the question asks for
+        raise ValueError('"key_points" needs only 2 or 3 entries')
     return Question(
         kind="short",
         doc_id=chunk.doc_id,
@@ -120,7 +123,7 @@ def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random)
         question=required_text(raw, "question", chunk.text),
         explanation=checked_text(raw, "explanation", chunk.text),
         model_answer=checked_text(raw, "model_answer", chunk.text),
-        key_points=points[:4],
+        key_points=points,
     )
 
 
