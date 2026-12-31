@@ -1,44 +1,51 @@
 # Put StudyPilot online for free
 
-This guide uses **Streamlit Community Cloud**, which is free for public apps. It takes about 20 minutes. You need a [GitHub](https://github.com) account and a free [Groq key](https://console.groq.com/keys).
+This guide uses **Streamlit Community Cloud**, which is free for public apps. It takes about 20 minutes. You need a [GitHub](https://github.com) account and, if you want AI answers for visitors, a free [Groq key](https://console.groq.com/keys).
 
 ## Before you start: four checks
 
-Do these before the code becomes public.
+Do these before the code becomes public. Once it is public, others can copy it, and taking it back is no longer possible.
 
-**1. No secrets in Git.** This command must print nothing:
-
-```powershell
-git ls-files .env .streamlit/secrets.toml
-```
-
-**2. Your email address.** Every commit contains the author's email, and a public repository shows it to everyone. See what your commits use:
+**1. No secrets in Git, now or in any old commit.** This command must print nothing:
 
 ```powershell
-git log -1 --format="%an <%ae>"
+git log --all --oneline -- .env .streamlit/secrets.toml
 ```
 
-If you want to keep it private, use the private address GitHub gives you:
-
-1. On GitHub, open **Settings > Emails** and tick **Keep my email addresses private**. Copy the address that ends in `@users.noreply.github.com`.
-2. Set it for this project:
+**2. Your name and email address.** Every commit contains both, and a public repository shows them to everyone. See what yours say:
 
 ```powershell
-git config user.email "YOUR-ADDRESS@users.noreply.github.com"
+git log --format="%an <%ae>" | Sort-Object -Unique
 ```
 
-3. Replace it in the commits you already have. This rewrites the history, so do it only **before** the first push:
+GitHub can give you a private address to use in place of your real one:
+
+1. On GitHub, click your profile picture, then **Settings > Emails**. Tick **Keep my email addresses private**.
+2. Copy the address shown there. It looks like `12345678+YOUR-USERNAME@users.noreply.github.com`.
+3. Use it for new commits:
 
 ```powershell
-git rebase --root --exec "git commit --amend --no-edit --reset-author"
+git config user.name "YOUR-PUBLIC-NAME"
+```
+```powershell
+git config user.email "12345678+YOUR-USERNAME@users.noreply.github.com"
 ```
 
-This also gives every commit the current date.
+4. Replace it in the commits you already have. Change the name and address in this command first. It rewrites the history, so do it only **before** the first push, with no unsaved changes. The dates stay the same:
+
+```powershell
+git filter-branch -f --env-filter "export GIT_AUTHOR_NAME='YOUR-PUBLIC-NAME' GIT_COMMITTER_NAME='YOUR-PUBLIC-NAME' GIT_AUTHOR_EMAIL='12345678+YOUR-USERNAME@users.noreply.github.com' GIT_COMMITTER_EMAIL='12345678+YOUR-USERNAME@users.noreply.github.com'" -- --all
+```
+
+Run the check from the start of this step again. It must show one line, with the new name and address.
 
 **3. The tests pass.**
 
 ```powershell
-python -m pytest
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+```
+```powershell
+.venv\Scripts\python -m pytest
 ```
 
 **4. Your name in the licence.** Open `LICENSE` and replace "The StudyPilot author" with your own name, or a name you are happy to show in public.
@@ -52,8 +59,9 @@ python -m pytest
 5. Run these commands in the project folder, with your own username:
 
 ```powershell
-git branch -M main
 git remote add origin https://github.com/YOUR-USERNAME/studypilot.git
+```
+```powershell
 git push -u origin main
 ```
 
@@ -64,14 +72,14 @@ Git may open a browser window and ask you to sign in.
 ## Step 2: Create the app
 
 1. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-2. Click **Create app**, then choose the option for an app you already have.
+2. Click **Create app** at the top right, then **Yup, I have an app**.
 3. Fill in:
    - **Repository:** `YOUR-USERNAME/studypilot`
    - **Branch:** `main`
    - **Main file path:** `app.py`
    - **App URL:** choose a short name, such as `studypilot-yourname`
 4. Click **Advanced settings**.
-5. Choose **Python 3.12**.
+5. Under **Python version**, choose **3.12**.
 6. Paste this into **Secrets**:
 
 ```toml
@@ -87,10 +95,10 @@ The first start takes a few minutes, because it installs everything. The first u
 
 | Choice | Result |
 |---|---|
-| **With your key** | Visitors can use every feature at once. StudyPilot allows 40 AI requests an hour per visitor and 200 for everyone together. The free Groq key I tested allowed only 100 a day, so a few busy visitors can use it up. They can then paste their own key. |
-| **Without a key** | Remove the `GROQ_API_KEY` line. Visitors can use the samples, or paste their own key in the sidebar. |
+| **Without a key** (start here) | Remove the `GROQ_API_KEY` line. The demo shows all six features, because it does not need a key. Visitors who want AI answers about their own lecture paste their own free key in the sidebar. |
+| **With your key** | Visitors can also use AI on their own lectures at once. StudyPilot allows 40 AI requests an hour per visitor and 200 for everyone together, but the free Groq key I tested allowed only 100 a day. A few busy visitors can use up your day. |
 
-For a portfolio, using your key gives the best first impression. Groq's free plan has no card attached, so it cannot cost you money. You can delete the key at any time in the Groq console.
+Start without a key. Nobody can then use up your limit, and there is no secret to leak. You can add one later under **Settings > Secrets**. A free Groq account without a payment card cannot cost you money, and you can delete a key at any time in the Groq console.
 
 **Do not remove `STUDYPILOT_MULTIUSER`.** Without it, every visitor shares the same files and scores.
 
@@ -99,15 +107,15 @@ For a portfolio, using your key gives the best first impression. Groq's free pla
 Open your app link and go through this list:
 
 - [ ] The page address contains `?space=` and a long code, and a notice explains privacy.
-- [ ] The sidebar says **Groq connected**.
-- [ ] **Open sample** loads *Machine Learning Foundations*.
-- [ ] A question such as "What is overfitting?" gives an answer with a yellow page badge.
-- [ ] A question such as "Who won the World Cup?" gets an honest "I could not find this".
-- [ ] A 2-question mock exam can be created and submitted, and the result downloads as a PDF.
+- [ ] **Try the demo** opens within a few seconds, and **Next** leads through all six pages.
+- [ ] Your link with `?demo=1` at the end opens the demo directly.
+- [ ] The sample exam can be submitted, and the result downloads as a PDF.
+- [ ] **Leave the demo** brings back the upload page, and a small PDF can be uploaded.
+- [ ] If you added a key: the sidebar says **Groq connected**, and "What is overfitting?" gives an answer with a yellow page badge.
 - [ ] The dark mode switch works, and flashcards react to the Space key.
 - [ ] A second browser, or a private window, shows an empty library.
 
-Then add the link to the top of `README.md`, to your GitHub repository's **About** box and to your CV.
+Then put the link in three places: at the top of `README.md` (there is a comment that shows where), in your GitHub repository's **About** box, and on your CV. Share the version that ends in `?demo=1`, but never one that contains `?space=`.
 
 ## Good to know
 

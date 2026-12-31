@@ -66,6 +66,14 @@ Each entry says what was chosen, why, and what was given up.
 
 **The PDF always fits on one page.** The text gets smaller, step by step, until it fits. The number and length of facts are limited, so it stays readable.
 
+## Demo
+
+**The demo has its own space.** Its example scores would otherwise mix with a student's real ones. Starting it again resets it, and leaving it changes nothing else.
+
+**Real recorded answers, not invented ones.** The page says that they were recorded. Each one was compared with the lecture, and wrong ones were recorded again. Typed questions still search the lecture for real.
+
+**Nothing to download.** The search vectors of the samples (about 37 KB) are part of the project. Without them, the first visitor after each restart would wait for a 65 MB model.
+
 ## Flashcards and progress
 
 **Leitner boxes instead of SM-2.** The rule is simple to explain: know a card and it moves up a box, miss it and it goes back to the start. The waits are 1, 3, 7 and 16 days.

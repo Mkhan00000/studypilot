@@ -55,6 +55,7 @@ I reviewed StudyPilot twice at once: as a hiring manager reading the code, and a
 | High | 2 of 18 facts on a revision page cited a slide that does not contain them. Asked for a fact from a title or summary slide, the model wrote one from memory. | A fact must share enough words with its page, or it is refused |
 | Medium | A question about precision and recall lost its recall point, because code kept only the first 4 key points. | No key point is dropped |
 | Medium | "List all the ways to..." missed a page that ranked 7th, because only 5 pieces were read. | Questions that ask for a full list read 10 |
+| High | 2 of 12 explanations gave a wrong number without its sum, such as "the average is about 240" for 300 and 250. | Every number now needs its full sum, so that Python can check it. The page also says that explanations can contain mistakes |
 | Low | When the daily limit was used up, the app said to wait a minute. | It now says that today's allowance is used up, and what to do |
 
 ## Known risks that remain
@@ -70,6 +71,14 @@ Nothing here is hidden, and each one has a reason.
 | Pillow 13.0.0 has a published weakness (CVE-2026-137940) in its ImageMath part, with no fixed version yet. | StudyPilot never uses that part. Update Pillow when a fix is released. |
 | Fonts load from Google, which therefore sees the visitor's IP address. | It is normal for web pages. Self-hosted fonts would avoid it. |
 | A flashcard that starts with `=` could act as a formula if the Anki file is opened in Excel. | The file is made for Anki, which shows it as text. |
+
+## Check before publishing
+
+On 31 December 2026, every version of every file in the Git history was searched for keys, passwords, email addresses, names and computer paths.
+
+- `.env` was never committed, and no key is in any commit.
+- The sample slides carried the name of a library author. It was removed.
+- Commits show the author's name and email address. [DEPLOY.md](DEPLOY.md) shows how to change both before the first push.
 
 ## Limits of this review
 
