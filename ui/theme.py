@@ -151,6 +151,7 @@ SWITCH = """
     }
   };
   const remember = (name) => {
+    localStorage.setItem('sp-theme', name);
     const keys = Object.keys(localStorage).filter((key) => key.startsWith('stActiveTheme-'));
     const version = (keys[0] || '-v2').split('-').pop();
     const paths = [...document.querySelectorAll('.st-key-nav a')].map((a) => new URL(a.href).pathname);
@@ -173,6 +174,8 @@ SWITCH = """
   });
   new MutationObserver(show).observe(app, { attributes: true, attributeFilter: ['class'] });
   show();
+  const saved = localStorage.getItem('sp-theme');  // a page added later has no choice yet
+  if (saved && saved !== (isDark() ? 'Dark' : 'Light')) button.click();
 })();
 </script>
 """
