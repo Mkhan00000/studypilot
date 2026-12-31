@@ -1,5 +1,6 @@
 [server]
 maxUploadSize = 50
+showEmailPrompt = false  # otherwise the very first start waits for an email address
 
 [browser]
 gatherUsageStats = false
