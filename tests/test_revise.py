@@ -160,3 +160,14 @@ def test_a_copied_placeholder_is_not_a_fact():
     copied = {"points": [{"source": "S1", "term": "...", "fact": "..."}]}
     sheet = make_sheet(FakeLLM(copied, facts(1, 2), finish(1, 2, 2)), lecture(2), one_topic)
     assert [point.term for point in sheet.points] == ["Fact 1", "Fact 2"]
+
+
+def test_a_wrong_source_number_is_corrected():
+    pages = [Chunk("d-1", "d", 5, "Regularisation", "L1 regularisation adds the sum of the absolute "
+                   "weights and can push some weights to exactly zero, so it selects features."),
+             Chunk("d-2", "d", 6, "Logistic regression", "The sigmoid turns a weighted sum into a probability.")]
+    wrong = {"points": [
+        {"source": "S2", "term": "L1 regularisation", "fact": "Adds the absolute weights and pushes some to zero."},
+        {"source": "S1", "term": "Shrinking", "fact": "A penalty keeps numbers small."}]}  # unclear: kept
+    sheet = make_sheet(FakeLLM(wrong, finish(1, 2, 2)), pages, one_topic)
+    assert [(point.term, point.page) for point in sheet.points] == [("L1 regularisation", 5), ("Shrinking", 5)]

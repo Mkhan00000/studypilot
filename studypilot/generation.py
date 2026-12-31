@@ -15,6 +15,7 @@ from typing import TypeVar
 from . import prompts
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
+from .keyword_search import tokenize
 from .llm import LLM, chat_json
 from .retrieval import spread_sample
 
@@ -23,6 +24,7 @@ T = TypeVar("T")
 BATCH_SIZE = 5
 SPARE_SOURCES = 2  # extra chunks per batch, in case one is only a title slide
 CONTEXT_WORDS = 1100  # about 1,600 tokens of lecture text per batch, at most
+MOST_WORDS, CLEARLY_MORE = 0.6, 0.3  # see check_source
 
 TopicOf = Callable[[str, int], str]  # (doc_id, page) -> topic name
 
@@ -105,7 +107,7 @@ def parse_items(data, list_key, sample, parse_item, label_of, seen) -> list[tupl
     good, problems, new_labels = [], [], set()
     for raw in data[list_key]:
         try:
-            chunk = source_chunk(raw.get("source"), sample)
+            chunk = check_source(raw, source_chunk(raw.get("source"), sample), sample)
             item = parse_item(raw, chunk)
         except (ValueError, KeyError, TypeError, AttributeError) as problem:
             problems.append(str(problem))
@@ -127,6 +129,23 @@ def source_chunk(source, sample: list[Chunk]) -> Chunk:
     if not match or not 1 <= int(match.group()) <= len(sample):
         raise ValueError(f'"source" must be S1 to S{len(sample)}, not {source!r}')
     return sample[int(match.group()) - 1]
+
+
+def check_source(raw: dict, named: Chunk, sample: list[Chunk]) -> Chunk:
+    """Correct a wrong source number, which would send the student to the wrong page.
+
+    The words of the item decide, but only when they are clear: another source must
+    contain most of them, and many more than the source the model named.
+    """
+    words = set(tokenize(" ".join(str(value) for key, value in raw.items() if key != "source")))
+    if not words:
+        return named
+
+    def share(chunk: Chunk) -> float:
+        return len(words & set(tokenize(chunk.text_for_embedding()))) / len(words)
+
+    best = max(sample, key=share)
+    return best if share(best) >= max(MOST_WORDS, share(named) + CLEARLY_MORE) else named
 
 
 def required_text(raw: dict, key: str, material: str = "") -> str:
