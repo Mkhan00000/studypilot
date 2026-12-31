@@ -92,7 +92,7 @@ QA_CITATION_REMINDER = (
 
 REWRITE_SYSTEM = """You rewrite a student's follow-up message as one complete question that makes sense without the earlier conversation.
 
-Replace words like "it", "that" or "the second one" with what they refer to. Keep the student's meaning and do not answer the question. If the message already makes sense by itself, return it unchanged. Reply with the question only."""
+Replace words like "it", "that" or "the second one" with what they refer to. Keep the student's meaning and do not answer the question. If the message already makes sense by itself, or is about something new, return it unchanged. Never return an earlier question instead. Reply with the question only."""
 
 
 def rewrite_request(history: list[tuple[str, str]], question: str) -> str:

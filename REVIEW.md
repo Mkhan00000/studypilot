@@ -42,6 +42,7 @@ I reviewed StudyPilot twice at once: as a hiring manager reading the code, and a
 |---|---|---|
 | High | The new revision page skipped 4 of 8 pages without a word, when tested with a real small model. | Code checks that every topic has a fact, asks again about forgotten ones, and names any that are still missing |
 | High | A small model refused 4 of 8 fair questions asked in everyday words, such as "Why does my model do badly on new data?" | Before saying "not found", the app restates the question in the lecture's terms and tries once more |
+| High | After one answer, "Who won the World Cup?" got the same answer again. The model had turned the new question back into the old one. | A rewritten follow-up must keep the student's words and must not repeat an earlier question |
 | High | A right fact could show the wrong page, because the model wrote the wrong source number. | Code compares the words with every source and corrects clear mistakes |
 | Medium | The AI's comment on an exam answer mixed up two questions and praised a point that was marked as missing. | The comment is gone. The list of key points and the model answer already show what to improve |
 | Medium | The dark mode switch reloaded the page, which reset the open flashcard. | It now changes the colours without a reload |

@@ -9,16 +9,28 @@
     {"q": "Why do the first layers learn so slowly?", "pages": ["nn:8"]},
     {"q": "Why not just use one big tree?", "pages": ["ml:8"]}
   ],
+  "follow-up questions": [
+    {"after": ["What is overfitting?", "The model learns the noise in the training data."], "q": "How do I fix it?", "pages": ["ml:5", "nn:9"]},
+    {"after": ["What is precision?", "The share of predicted positives that are correct."], "q": "And recall?", "pages": ["ml:7"]},
+    {"after": ["What is gradient descent?", "It moves downhill in small steps."], "q": "What happens if the steps are too big?", "pages": ["ml:4"]},
+    {"after": ["What is data leakage?", "Information from the test set sneaks into training."], "q": "What does the sigmoid function do?", "pages": ["ml:6", "nn:3"]}
+  ],
+  "follow-ups about something else": [
+    {"after": ["What is data leakage?", "Information from the test set sneaks into training."], "q": "Who won the World Cup?"},
+    {"after": ["What is gradient descent?", "It moves downhill in small steps."], "q": "Who is Messi?"},
+    {"after": ["What is overfitting?", "The model learns the noise in the training data."], "q": "How do I cook rice?"},
+    {"after": ["What is precision?", "The share of predicted positives that are correct."], "q": "What is the capital of France?"}
+  ],
   "not in the lectures": [
-    "How does a support vector machine work?",
-    "What does the attention mechanism in a transformer do?",
-    "What is a B-tree index?",
-    "Who invented backpropagation?",
-    "How many GPUs do I need for training?",
-    "How does PCA reduce the number of features?",
-    "How does naive Bayes classify text?",
-    "What is an ARIMA model used for?",
-    "What is the Q-learning update rule?",
-    "How does k-nearest neighbours pick a class?"
+    {"q": "How does a support vector machine work?"},
+    {"q": "What does the attention mechanism in a transformer do?"},
+    {"q": "What is a B-tree index?"},
+    {"q": "Who invented backpropagation?"},
+    {"q": "How many GPUs do I need for training?"},
+    {"q": "How does PCA reduce the number of features?"},
+    {"q": "How does naive Bayes classify text?"},
+    {"q": "What is an ARIMA model used for?"},
+    {"q": "What is the Q-learning update rule?"},
+    {"q": "How does k-nearest neighbours pick a class?"}
   ]
 }

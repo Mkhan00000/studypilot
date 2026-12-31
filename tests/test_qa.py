@@ -4,7 +4,13 @@ from helpers import FakeLLM
 from studypilot.chunking import Chunk
 from studypilot.errors import RateLimitedError
 from studypilot.prompts import format_sources, qa_request
-from studypilot.qa import answer_question, is_not_found, plain_text, resolve_citations
+from studypilot.qa import (
+    answer_question,
+    is_not_found,
+    make_standalone,
+    plain_text,
+    resolve_citations,
+)
 
 QUESTION = "What does the learning rate set in gradient descent?"
 
@@ -90,6 +96,30 @@ def test_follow_up_is_rewritten_before_searching(retriever):
     assert answer.found and answer.question == "how does it affect that?"
     assert "Small steps downhill." in llm.calls[0]["messages"][0]["content"]
     assert "How does the learning rate affect" in llm.calls[1]["messages"][0]["content"]
+
+
+def test_a_new_question_is_not_swapped_for_the_one_before(retriever):
+    history = [(QUESTION, "It sets the step size.")]
+    llm = FakeLLM(QUESTION, "It sets the step size [S1].")
+    answer = answer_question(llm, retriever, "Who won the World Cup?", history=history)
+    assert not answer.found and len(llm.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "question, rewritten, kept",
+    [
+        ("Who is Messi?", "What is overfitting?", False),
+        ("Who is Messi?", "What is overfitting? Who is Messi?", False),
+        ("And precision?", "What is precision?", True),
+        ("prevention?", "How can overfitting be prevented?", True),
+        ("Why is that bad?", "Why does overfitting cause harm?", True),  # "that" points back
+        ("why?", "Why does overfitting happen?", True),
+        ("Can you say it again?", "What is overfitting?", True),
+    ],
+)
+def test_a_rewrite_must_keep_the_students_words(question, rewritten, kept):
+    history = [("What is overfitting?", "Learning the noise.")]
+    assert make_standalone(FakeLLM(rewritten), history, question) == (rewritten if kept else question)
 
 
 def test_follow_up_still_works_when_rewriting_fails(retriever):

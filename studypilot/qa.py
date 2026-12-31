@@ -13,11 +13,19 @@ from . import prompts
 from .chunking import Chunk
 from .errors import LLMError
 from .generation import check_source, normalise_label
+from .keyword_search import tokenize
 from .llm import LLM
 from .retrieval import Retriever
 
 HISTORY_TURNS = 3
 MAX_QUESTION_CHARS = 2000
+
+# A message with one of these words points back at the conversation.
+_POINTS_BACK = frozenset(
+    "it its that this these those they them their he she one ones again more another other else "
+    "example examples first second third last next same both above earlier previous before "
+    "simpler simplify simply shorter longer".split()
+)
 
 # A checked citation inside an answer looks like ⟦2⟧, meaning citations[2 - 1].
 CITATION_MARK = re.compile(r"⟦(\d+)⟧")
@@ -89,7 +97,13 @@ def answer_question(
 
 
 def make_standalone(llm: LLM, history: list[tuple[str, str]], question: str) -> str:
-    """Turn "why is that?" into a full question, because search needs the real words."""
+    """Turn "why is that?" into a full question, because search needs the real words.
+
+    A small model turned "Who won the World Cup?" back into the question before it, and the
+    app then answered the wrong question. So when a message makes sense alone, its rewrite
+    must keep the student's words and must not bring back an earlier question.
+    """
+    in_own_words = question if _stands_alone(question) else f"{history[-1][0]} {question}"
     try:
         rewritten = llm.chat(
             prompts.REWRITE_SYSTEM,
@@ -98,9 +112,24 @@ def make_standalone(llm: LLM, history: list[tuple[str, str]], question: str) -> 
             temperature=0.0,
         ).strip().strip('"')
     except LLMError:
-        return f"{history[-1][0]} {question}"  # good enough to search with
-    usable = 0 < len(rewritten) <= 600 and "\n" not in rewritten
-    return rewritten if usable else f"{history[-1][0]} {question}"
+        return in_own_words  # good enough to search with
+    is_other_question = _stands_alone(question) and (
+        not _shares_words(question, rewritten)
+        or any(normalise_label(asked) in normalise_label(rewritten) for asked, _answer in history)
+    )
+    usable = 0 < len(rewritten) <= 600 and "\n" not in rewritten and not is_other_question
+    return rewritten if usable else in_own_words
+
+
+def _stands_alone(question: str) -> bool:
+    points_back = _POINTS_BACK & set(re.findall(r"[a-z]+", question.lower()))
+    return bool(tokenize(question)) and not points_back
+
+
+def _shares_words(question: str, rewritten: str) -> bool:
+    """Compares the start of each word, so "prevention" matches "prevented"."""
+    starts = [{word[:5] for word in tokenize(text)} for text in (question, rewritten)]
+    return bool(starts[0] & starts[1])
 
 
 def in_lecture_terms(llm: LLM, question: str, chunks: list[Chunk]) -> str | None:

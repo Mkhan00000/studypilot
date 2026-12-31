@@ -193,6 +193,8 @@ python scripts/evaluate_answers.py
 |---|---|
 | 24 direct questions, such as "What is data leakage?" | 24 answered, 24 with the right page |
 | 8 questions in everyday words, such as "Why does my model do badly on new data?" | 7 answered, 7 with the right page (first version: 4) |
+| 4 follow-ups, such as "How do I fix it?" | 4 answered, 4 with the right page |
+| 4 follow-ups about something else, such as "Who won the World Cup?" | 4 refused |
 | 10 trick questions about things the lectures never explain | 9 refused |
 
 This result is from Qwen2.5-3B, a very small free model that runs on a laptop. The same questions were used to improve the app, so expect lower numbers on new ones. The script checks pages and refusals. It cannot judge how well an answer is written.

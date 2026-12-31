@@ -24,10 +24,12 @@ from studypilot.qa import Answer, answer_question, plain_text
 EXTRA = json.loads((ROOT / "tests" / "answer_questions.json").read_text("utf-8"))
 
 
-def ask(llm, retriever, question: str) -> Answer:
+def ask(llm, retriever, question: str, after: list[str] | None = None) -> Answer:
+    """`after` is the question and answer that came before, for follow-ups."""
+    history = [tuple(after)] if after else None
     for _attempt in range(6):
         try:
-            return answer_question(llm, retriever, question)
+            return answer_question(llm, retriever, question, history)
         except RateLimitedError:
             print("  (free limit reached, waiting a minute)", flush=True)
             time.sleep(60)
@@ -37,7 +39,7 @@ def ask(llm, retriever, question: str) -> Answer:
 def check_answerable(llm, retriever, group: str, items: list[dict]) -> None:
     answered = right_page = 0
     for item in items:
-        answer = ask(llm, retriever, item["q"])
+        answer = ask(llm, retriever, item["q"], item.get("after"))
         cited = {f"{citation.doc_id}:{citation.page}" for citation in answer.citations}
         answered += answer.found
         right_page += bool(cited & set(item["pages"]))
@@ -45,13 +47,13 @@ def check_answerable(llm, retriever, group: str, items: list[dict]) -> None:
     print(f"== {group}: answered {answered}/{len(items)}, right page cited {right_page}/{len(items)}\n")
 
 
-def check_refusals(llm, retriever, group: str, questions: list[str]) -> None:
+def check_refusals(llm, retriever, group: str, items: list[dict]) -> None:
     refused = 0
-    for question in questions:
-        answer = ask(llm, retriever, question)
+    for item in items:
+        answer = ask(llm, retriever, item["q"], item.get("after"))
         refused += not answer.found
-        show(question, answer, "WRONG" if answer.found else "ok")
-    print(f"== {group}: correctly refused {refused}/{len(questions)}\n")
+        show(item["q"], answer, "WRONG" if answer.found else "ok")
+    print(f"== {group}: correctly refused {refused}/{len(items)}\n")
 
 
 def show(question: str, answer: Answer, verdict: str) -> None:
@@ -69,5 +71,7 @@ if __name__ == "__main__":
     model, search = OpenAICompatibleLLM(settings), build_retriever()
     if "--quick" not in sys.argv:
         check_answerable(model, search, "direct questions", QUESTIONS["full questions"])
-    check_answerable(model, search, "in your own words", EXTRA["in your own words"])
-    check_refusals(model, search, "not in the lectures", EXTRA["not in the lectures"])
+    for name in ("in your own words", "follow-up questions"):
+        check_answerable(model, search, name, EXTRA[name])
+    for name in ("follow-ups about something else", "not in the lectures"):
+        check_refusals(model, search, name, EXTRA[name])

@@ -290,12 +290,14 @@ This is the best story in the project for an interview: *I measured, found a wea
 
 **Be honest about the limits.** There are 42 on-topic questions, written by the developer, about two sample lectures. The settings were also chosen with the same questions. The result shows the direction is right. It does not prove 94% on every lecture. A stronger test would use new lectures and questions written by other students.
 
-**Measuring answers too.** Good search does not guarantee good answers. A second script asks a real model 42 questions and checks the result. There are two ways to be wrong: refusing a question the lecture answers, and answering one it does not cover. You must measure both, because fixing one can make the other worse.
+**Measuring answers too.** Good search does not guarantee good answers. A second script asks a real model 50 questions and checks the result. There are two ways to be wrong: refusing a question the lecture answers, and answering one it does not cover. You must measure both, because fixing one can make the other worse.
 
 | Test set | Result |
 |---|---|
 | 24 direct questions, such as "What is data leakage?" | 24 answered, 24 with the right page |
 | 8 questions in everyday words, such as "Why does my model do badly on new data?" | 7 answered, 7 with the right page (first version: 4) |
+| 4 follow-ups, such as "How do I fix it?" | 4 answered, 4 with the right page |
+| 4 follow-ups about something else, such as "Who won the World Cup?" | 4 refused |
 | 10 trick questions about things the lectures never explain | 9 refused |
 
 The first version refused 4 of the 8 everyday questions, although search had found the right page for all of them. That showed exactly where the problem was: not in the search, but in the last step. The "second look" in section 6 came from this.
