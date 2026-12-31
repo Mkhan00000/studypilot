@@ -65,8 +65,10 @@ def _chains(text: str) -> list[list[str | None]]:
     text = _tidy(text)
     chains = []
     for match in _CHAIN.finditer(text):
-        sides: list[str | None] = [side.strip() for side in match.group().split("=")]
-        before, after = text[:match.start()].rstrip(), text[match.start() + len(match.group().rstrip()):]
+        # "= 0.52 (approximately)": the bracket opens a remark, not a part of the sum.
+        chain = re.sub(r"\s+\(?\s*$", "", match.group())
+        sides: list[str | None] = [side.strip() for side in chain.split("=")]
+        before, after = text[:match.start()].rstrip(), text[match.start() + len(chain):]
         # In "w + 3 = 5" the 3 is only part of the left side.
         starts_with_sign = sides[0][0] in "+-" and re.search(r"[\w)]$", before)
         if starts_with_sign or re.search(r"[-+*/^(|]$", before) or _PART_OF_MORE.search(before):

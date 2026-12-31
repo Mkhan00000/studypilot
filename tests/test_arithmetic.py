@@ -18,6 +18,7 @@ from studypilot.extraction import extract
         "So **7 − 5 = 3**.",
         "w = 4 - 0.1 x 6 = 3.6",
         "40,000 / 2 = 2,000",
+        "F1 = 2*0.75*0.4/(0.75+0.4) = 0.545 (approximately)",  # live, it is 0.522
     ],
 )
 def test_wrong_sums_are_found(text):
@@ -38,7 +39,7 @@ def test_the_message_says_what_is_right():
         "(2 - 3)² = 1", "2**3 = 8", "$3 x 4 = $12", "**3 x 4 = 12**", "1,000 x 40 = 40,000",
         # Not a plain sum, so not judged:
         "w + 3 = 5", "sqrt(9 + 7) = 4", "the square root of 9 + 7 = 4", "|2 - 3| = 1", "x1 = 2 and x2 = 3",
-        "3 + 4 = 7w", "10 = 2 x w", "sigmoid(0) = 0.5", "k = 5 or k = 10", "y = wx + b", "", "1 / 0 = 5",
+        "3 + 4 = 7w", "3 + 4 = 2(w + 1)", "3 x 4 = 12 (weights)", "10 = 2 x w", "sigmoid(0) = 0.5", "k = 5 or k = 10", "y = wx + b", "", "1 / 0 = 5",
         "Training set ≈ 70% of 200 = 0.7 x 200 = 140",  # live
         "9^9^9^9 = 1", "(((((3 = 4",
     ],
