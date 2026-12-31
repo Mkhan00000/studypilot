@@ -138,15 +138,16 @@ def check_source(raw: dict, named: Chunk, sample: list[Chunk]) -> Chunk:
     The words of the item decide, but only when they are clear: another source must
     contain most of them, and many more than the source the model named.
     """
-    words = set(tokenize(" ".join(str(value) for key, value in raw.items() if key != "source")))
-    if not words:
-        return named
+    text = " ".join(str(value) for key, value in raw.items() if key != "source")
+    best = max(sample, key=lambda chunk: word_share(text, chunk))
+    needed = max(MOST_WORDS, word_share(text, named) + CLEARLY_MORE)
+    return best if word_share(text, best) >= needed else named
 
-    def share(chunk: Chunk) -> float:
-        return len(words & set(tokenize(chunk.text_for_embedding()))) / len(words)
 
-    best = max(sample, key=share)
-    return best if share(best) >= max(MOST_WORDS, share(named) + CLEARLY_MORE) else named
+def word_share(text: str, chunk: Chunk) -> float:
+    """How much of the text's important words appear in the chunk, from 0 to 1."""
+    words = set(tokenize(text))
+    return len(words & set(tokenize(chunk.text_for_embedding()))) / len(words) if words else 0.0
 
 
 def required_text(raw: dict, key: str, material: str = "") -> str:

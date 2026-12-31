@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from . import prompts
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
-from .generation import checked_text, normalise_label, parse_items, required_text
+from .generation import checked_text, normalise_label, parse_items, required_text, word_share
 from .llm import LLM, chat_json
 from .retrieval import spread_sample
 
@@ -29,6 +29,9 @@ QUESTIONS = 3
 PART_WORDS = 1100
 MAX_PARTS = 4  # a longer lecture is sampled evenly
 MIN_TOPIC_WORDS = 30  # a title slide needs no fact
+# Asked for a fact from a slide that has none, the live model wrote one from its own memory. Those
+# shared 10% and 20% of their words with the slide, and right ones 30% to 100%.
+MIN_SUPPORT = 0.25
 
 TopicOf = Callable[[int], str]  # page -> topic name
 
@@ -157,6 +160,8 @@ def _ask(llm: LLM, part: list[Chunk], count: int, so_far: list[Point]) -> list[P
         term, fact = (checked_text(raw, key, chunk.text) for key in ("term", "fact"))
         if len(fact.split()) > MAX_FACT_WORDS:
             raise ValueError(f'each "fact" needs at most {MAX_FACT_WORDS} words')
+        if word_share(f"{term} {fact}", chunk) < MIN_SUPPORT:
+            raise ValueError(f'the source does not say this about "{term}"')
         # "Recall: Recall is the share found" would say the term twice.
         fact = re.sub(rf"^{re.escape(term)}\s*[:=-]\s*", "", fact, flags=re.IGNORECASE)
         return Point(term.rstrip(":. "), fact, chunk.page)

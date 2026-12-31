@@ -1,8 +1,8 @@
 import pytest
 
 from helpers import FakeLLM
-from studypilot import demo
-from studypilot.chunking import Chunk
+from studypilot import config, demo
+from studypilot.chunking import Chunk, chunk_pages
 from studypilot.errors import BadLLMOutputError, RateLimitedError
 from studypilot.extraction import extract
 from studypilot.revise import (
@@ -24,7 +24,10 @@ from studypilot.topics import MAX_TOPICS
 
 
 def lecture(pages: int, words: int = 100) -> list[Chunk]:
-    return [Chunk(f"d-{n}", "d", n, "", " ".join([f"word{n}"] * words)) for n in range(1, pages + 1)]
+    """Every page contains the words of `facts`, because a fact its page does not support is refused."""
+    start = "Fact about source".split()
+    return [Chunk(f"d-{n}", "d", n, "", " ".join((start + [f"word{n}"] * words)[:words]))
+            for n in range(1, pages + 1)]
 
 
 def facts(*sources, prefix="Fact"):
@@ -104,7 +107,7 @@ def test_it_never_grows_beyond_one_page_of_points():
 def test_long_and_repeated_facts_are_dropped():
     reply = facts(1)
     reply["points"] += [{"source": "S2", "term": "Long", "fact": "word " * (MAX_FACT_WORDS + 1)},
-                        {"source": "S3", "term": "fact 1", "fact": "The same idea in other words."},
+                        {"source": "S3", "term": "fact 1", "fact": "The fact about the source again."},
                         {"source": "S9", "term": "Invented", "fact": "No such source."}]
     assert len(make_sheet(FakeLLM(reply, finish(1, 1, 1)), lecture(3), one_topic).points) == 1
 
@@ -162,12 +165,26 @@ def test_a_copied_placeholder_is_not_a_fact():
     assert [point.term for point in sheet.points] == ["Fact 1", "Fact 2"]
 
 
+def test_a_fact_its_page_does_not_contain_is_refused():
+    """Seen live: asked for a fact from the summary slide, the model wrote one from memory."""
+    name = "Neural Networks Basics.pptx"
+    pages = extract(name, (config.SAMPLE_DIR / name).read_bytes()).pages
+    dropout, summary = [chunk for chunk in chunk_pages(pages, "d") if chunk.page in (9, 10)]
+    good = {"source": "S1", "term": "Dropout rate", "fact": "Typical rate during training is 0.2 to 0.5."}
+    invented = {"source": "S2", "term": "Training vs inference dropout",
+                "fact": "Dropout is active only during training; all neurons are used at prediction time."}
+    again = {"points": [invented | {"source": "S1"}]}  # now the summary slide is the only source
+    llm = FakeLLM({"points": [good, invented]}, again, again, finish(1, 1, 1))
+    sheet = make_sheet(llm, [dropout, summary], topic_per_page)
+    assert [point.term for point in sheet.points] == ["Dropout rate"] and sheet.missing == ["Topic 10"]
+
+
 def test_a_wrong_source_number_is_corrected():
     pages = [Chunk("d-1", "d", 5, "Regularisation", "L1 regularisation adds the sum of the absolute "
                    "weights and can push some weights to exactly zero, so it selects features."),
              Chunk("d-2", "d", 6, "Logistic regression", "The sigmoid turns a weighted sum into a probability.")]
     wrong = {"points": [
         {"source": "S2", "term": "L1 regularisation", "fact": "Adds the absolute weights and pushes some to zero."},
-        {"source": "S1", "term": "Shrinking", "fact": "A penalty keeps numbers small."}]}  # unclear: kept
+        {"source": "S1", "term": "Shrinking", "fact": "A penalty keeps the weights small and near zero."}]}  # unclear: kept
     sheet = make_sheet(FakeLLM(wrong, finish(1, 2, 2)), pages, one_topic)
     assert [(point.term, point.page) for point in sheet.points] == [("L1 regularisation", 5), ("Shrinking", 5)]
