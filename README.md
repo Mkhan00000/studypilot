@@ -63,7 +63,7 @@ You need [Python 3.12](https://www.python.org/downloads/) and [Git](https://git-
 **1. Get the code**
 
 ```powershell
-git clone https://github.com/YOUR-USERNAME/studypilot.git
+git clone https://github.com/Mkhan00000/studypilot.git
 cd studypilot
 ```
 

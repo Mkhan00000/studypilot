@@ -78,7 +78,7 @@ On 31 December 2026, every version of every file in the Git history was searched
 
 - `.env` was never committed, and no key is in any commit.
 - The sample slides carried the name of a library author. It was removed.
-- Commits show the author's name and email address. [DEPLOY.md](DEPLOY.md) shows how to change both before the first push.
+- Commits contained a private email address. It was replaced with GitHub's no-reply address before the first push. [DEPLOY.md](DEPLOY.md) shows how to do the same.
 
 ## Limits of this review
 

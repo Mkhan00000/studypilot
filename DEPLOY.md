@@ -48,7 +48,7 @@ Run the check from the start of this step again. It must show one line, with the
 .venv\Scripts\python -m pytest
 ```
 
-**4. Your name in the licence.** Open `LICENSE` and replace "The StudyPilot author" with your own name, or a name you are happy to show in public.
+**4. The licence.** `LICENSE` names the author of StudyPilot. The MIT licence lets you use and change the code, but that line must stay.
 
 ## Step 1: Put the code on GitHub
 
