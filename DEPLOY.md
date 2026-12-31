@@ -72,7 +72,7 @@ Git may open a browser window and ask you to sign in.
 ## Step 2: Create the app
 
 1. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-2. Click **Create app** at the top right, then **Yup, I have an app**.
+2. Click **Create app** at the top right, then **Deploy now** under **Deploy a public app from GitHub**.
 3. Fill in:
    - **Repository:** `YOUR-USERNAME/studypilot`
    - **Branch:** `main`

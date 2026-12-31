@@ -2,9 +2,7 @@
 
 **Turn your lecture slides into practice: ask questions, take mock exams and see what to revise next, with a page number on every answer.**
 
-<!-- After you deploy, replace this comment with:
-**[Try the live demo](https://YOUR-APP.streamlit.app/?demo=1)**: no upload, no account, about 30 seconds.
--->
+**[Try the live demo](https://studypilot-mkhan.streamlit.app/?demo=1)**: no upload, no account, about 30 seconds.
 
 ![An answer with yellow page badges, and an honest "I could not find this in your material"](docs/screenshots/ask.jpg)
 
@@ -24,7 +22,7 @@ Also included: dark mode, and exam results and revision pages as PDF.
 
 ## Try it in 30 seconds
 
-Start the app and click **Try the demo**. It opens a sample lecture with example progress and guides you through all six features. There is nothing to upload and no API key to get.
+Open the [live demo](https://studypilot-mkhan.streamlit.app/?demo=1), or start the app yourself and click **Try the demo**. It opens a sample lecture with example progress and guides you through all six features. There is nothing to upload and no API key to get. If the live demo is asleep, click the button on the page to wake it, which takes about a minute.
 
 ![The first page of the demo](docs/screenshots/material.jpg)
 
