@@ -1,6 +1,7 @@
 import pytest
 
-from helpers import FakeLLM
+from helpers import FakeEmbedder, FakeLLM
+from studypilot import config
 from studypilot.chunking import Chunk
 from studypilot.errors import RateLimitedError
 from studypilot.prompts import format_sources, qa_request
@@ -11,6 +12,8 @@ from studypilot.qa import (
     plain_text,
     resolve_citations,
 )
+from studypilot.retrieval import Retriever
+from studypilot.vector_store import VectorStore
 
 QUESTION = "What does the learning rate set in gradient descent?"
 
@@ -38,6 +41,21 @@ def test_model_can_say_not_found(retriever):
     answer = answer_question(FakeLLM("NOT_FOUND", "NOT_FOUND"), retriever, QUESTION)
     assert not answer.found
     assert answer.closest  # the student still sees where to look
+
+
+@pytest.mark.parametrize(
+    "question, sources",
+    [("How can the learning rate change?", config.TOP_K),
+     ("List all the ways to change the learning rate.", config.TOP_K_FOR_LISTS)],
+)
+def test_list_questions_read_more_of_the_lecture(question, sources):
+    """Seen live: a list of ways to prevent overfitting left out the page that ranked 7th."""
+    chunks = [Chunk(f"d-{n}", "d", n, "", f"The learning rate can change in way {n}.") for n in range(1, 21)]
+    embedder = FakeEmbedder()
+    store = VectorStore(chunks, embedder.embed_documents([chunk.text for chunk in chunks]))
+    llm = FakeLLM("Small steps [S1].")
+    assert answer_question(llm, Retriever(store, embedder), question).found
+    assert llm.calls[0]["messages"][0]["content"].count("can change in way") == sources
 
 
 def test_everyday_words_get_a_second_look(retriever):

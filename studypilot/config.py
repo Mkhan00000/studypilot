@@ -25,6 +25,7 @@ CHUNK_OVERLAP_WORDS = 35
 # --- Embeddings and retrieval ------------------------------------------------
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 TOP_K = 5
+TOP_K_FOR_LISTS = 10  # "list all the ways to..." needs pages that only mention the subject
 # The two numbers below were chosen by measurement, not by feel.
 # Run `python scripts/evaluate_retrieval.py` to see the evidence.
 KEYWORD_WEIGHT = 0.5  # how much exact word matches count next to meaning

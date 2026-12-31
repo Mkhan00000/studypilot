@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from . import prompts
+from . import config, prompts
 from .chunking import Chunk
 from .errors import LLMError
 from .generation import check_source, normalise_label
@@ -26,6 +26,9 @@ _POINTS_BACK = frozenset(
     "example examples first second third last next same both above earlier previous before "
     "simpler simplify simply shorter longer".split()
 )
+
+# "List all the ways to prevent overfitting": the answer is spread over many pages.
+_ASKS_FOR_ALL = re.compile(r"\b(?:all|every|each|list)\b", re.IGNORECASE)
 
 # A checked citation inside an answer looks like ⟦2⟧, meaning citations[2 - 1].
 CITATION_MARK = re.compile(r"⟦(\d+)⟧")
@@ -72,7 +75,8 @@ def answer_question(
     recent = (history or [])[-HISTORY_TURNS:]
     search_question = make_standalone(llm, recent, question) if recent else question
 
-    hits = retriever.search(search_question)
+    wide = _ASKS_FOR_ALL.search(search_question)
+    hits = retriever.search(search_question, top_k=config.TOP_K_FOR_LISTS if wide else config.TOP_K)
     if not hits:
         return Answer(question, "", found=False)  # clearly unrelated: no need to ask the model
     chunks = [hit.chunk for hit in hits]
