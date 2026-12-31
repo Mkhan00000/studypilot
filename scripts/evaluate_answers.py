@@ -17,7 +17,7 @@ import time
 from evaluate_retrieval import QUESTIONS, ROOT, build_retriever
 
 from studypilot import config
-from studypilot.errors import RateLimitedError
+from studypilot.errors import DailyLimitError, RateLimitedError
 from studypilot.llm import OpenAICompatibleLLM
 from studypilot.qa import Answer, answer_question, plain_text
 
@@ -30,6 +30,8 @@ def ask(llm, retriever, question: str, after: list[str] | None = None) -> Answer
     for _attempt in range(6):
         try:
             return answer_question(llm, retriever, question, history)
+        except DailyLimitError as error:
+            raise SystemExit(str(error)) from error
         except RateLimitedError:
             print("  (free limit reached, waiting a minute)", flush=True)
             time.sleep(60)

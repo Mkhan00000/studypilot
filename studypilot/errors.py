@@ -65,6 +65,10 @@ class RateLimitedError(LLMError):
     pass
 
 
+class DailyLimitError(RateLimitedError):
+    """Waiting a minute does not help."""
+
+
 class LLMConnectionError(LLMError):
     pass
 

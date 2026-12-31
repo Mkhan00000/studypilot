@@ -11,6 +11,7 @@ from helpers import FakeLLM
 from studypilot import config
 from studypilot.errors import (
     BadLLMOutputError,
+    DailyLimitError,
     InvalidKeyError,
     LLMConnectionError,
     LLMError,
@@ -79,6 +80,8 @@ def test_sends_system_prompt_and_model(server):
         (401, "bad key", InvalidKeyError),
         (403, "no access", InvalidKeyError),
         (429, "slow down", RateLimitedError),
+        (429, "Rate limit reached for model `m` on requests per day (RPD): Limit 100, Used 100", DailyLimitError),
+        (413, "Request too large on tokens per minute (TPM)", LLMError),
         (404, "no such model", LLMError),
         (400, "API key not valid. Please pass a valid API key.", InvalidKeyError),
         (400, "too long", LLMError),

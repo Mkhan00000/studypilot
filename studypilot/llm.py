@@ -16,6 +16,7 @@ import openai
 from .config import LLMSettings, is_multiuser
 from .errors import (
     BadLLMOutputError,
+    DailyLimitError,
     InvalidKeyError,
     LLMConnectionError,
     LLMError,
@@ -121,6 +122,13 @@ def translate_error(error: openai.APIError, settings: LLMSettings) -> LLMError:
             f"{provider.label} rejected the API key. Check it for missing characters, "
             f"or create a new one at {provider.key_url}."
         )
+    if isinstance(error, openai.RateLimitError) and "per day" in str(error).lower():
+        return DailyLimitError(
+            f"You have used today's free {provider.label} allowance. It refills slowly during the "
+            "day, so try again later, or connect the other provider under “AI model” in the sidebar."
+        )
+    if isinstance(error, openai.APIStatusError) and error.status_code == 413:
+        return LLMError(f"This is too much text for {provider.label}'s free limit. Try a shorter one.")
     if isinstance(error, openai.RateLimitError):
         return RateLimitedError(
             f"You have reached {provider.label}'s free limit for now. Wait a minute and try "
