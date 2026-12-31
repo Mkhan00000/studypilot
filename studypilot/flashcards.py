@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from . import prompts
 from .chunking import Chunk
-from .generation import TopicOf, generate_in_batches, required_text
+from .generation import TopicOf, checked_text, generate_in_batches, required_text
 from .llm import LLM
 
 MINUTE = 60
@@ -43,7 +43,7 @@ def generate_flashcards(
             "page": chunk.page,
             "topic": topic_of(chunk.doc_id, chunk.page),
             "front": required_text(raw, "front", chunk.text),
-            "back": required_text(raw, "back", chunk.text),
+            "back": checked_text(raw, "back", chunk.text),
         }
 
     return generate_in_batches(

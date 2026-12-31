@@ -87,6 +87,34 @@ def test_broken_questions_are_dropped_and_replaced(changes):
     assert [q.question for q in questions] == ["Question 2?", "Question 3?"]
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [   # Both were written by the live Groq model, and both would have marked a right answer wrong.
+        {"options": ["2.2", "1.4", "2.8", "2.0"], "answer": "2.0",
+         "explanation": "The weighted sum is (0.4*2)+(0.6*3)+(-0.2)=0.8+1.8-0.2=2.0."},
+        {"options": ["0.64", "0.82", "0.90", "0.78"], "answer": "0.78",
+         "explanation": "Recall = 45 / (45+10) = 45/55 = 0.818... ≈ 0.82. The correct answer is 0.82."},
+        {"options": ["5", "6", "7", "8"], "answer": "8", "working": "2 x 3 = 6, 6 + 1 = 7"},
+        {"options": ["5", "6", "7", "8"], "answer": "8", "working": "2 x 3 + 1 = 8"},
+    ],
+)
+def test_questions_with_a_wrong_calculation_are_replaced(changes):
+    llm = FakeLLM({"questions": [raw_mcq(1, **changes), raw_mcq(2)]}, {"questions": [raw_mcq(3)]})
+    assert [q.question for q in build(llm, mcq=2)] == ["Question 2?", "Question 3?"]
+
+
+def test_a_right_calculation_is_kept():
+    right = {"options": ["5", "6", "7", "8"], "answer": "7", "working": "2 x 3 = 6, 6 + 1 = 7"}
+    question = build(FakeLLM({"questions": [raw_mcq(1, **right)]}))[0]
+    assert question.options[question.correct] == "7"
+
+
+def test_short_answers_with_a_wrong_sum_are_replaced():
+    llm = FakeLLM({"questions": [raw_short(1, model_answer="It is 3 x 4 = 13."), raw_short(2)]},
+                  {"questions": [raw_short(3)]})
+    assert [q.question for q in build(llm, mcq=0, short=2)] == ["Explain 2?", "Explain 3?"]
+
+
 def test_repeated_questions_are_dropped():
     llm = FakeLLM({"questions": [raw_mcq(1), raw_mcq(1), raw_mcq(2)]}, {"questions": [raw_mcq(3)]})
     assert len({q.question for q in build(llm, mcq=3)}) == 3

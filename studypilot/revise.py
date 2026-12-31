@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from . import prompts
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
-from .generation import normalise_label, parse_items, required_text
+from .generation import checked_text, normalise_label, parse_items, required_text
 from .llm import LLM, chat_json
 from .retrieval import spread_sample
 
@@ -154,7 +154,7 @@ def _points_from(
 
 def _ask(llm: LLM, part: list[Chunk], count: int, so_far: list[Point]) -> list[Point]:
     def parse_point(raw: dict, chunk: Chunk) -> Point:
-        term, fact = (required_text(raw, key, chunk.text) for key in ("term", "fact"))
+        term, fact = (checked_text(raw, key, chunk.text) for key in ("term", "fact"))
         if len(fact.split()) > MAX_FACT_WORDS:
             raise ValueError(f'each "fact" needs at most {MAX_FACT_WORDS} words')
         # "Recall: Recall is the share found" would say the term twice.
@@ -181,7 +181,7 @@ def _finish(llm: LLM, points: list[Point]) -> tuple[str, list[QuickQuestion]]:
             number = int(raw["fact"])
             if not 1 <= number <= len(points):
                 raise ValueError(f'"fact" must be from 1 to {len(points)}')
-            question, answer = (required_text(raw, key, facts) for key in ("question", "answer"))
+            question, answer = (checked_text(raw, key, facts) for key in ("question", "answer"))
             if max(len(question.split()), len(answer.split())) > MAX_ANSWER_WORDS:
                 raise ValueError(f"questions and answers need at most {MAX_ANSWER_WORDS} words")
             questions.append(QuickQuestion(question, answer, points[number - 1].page))

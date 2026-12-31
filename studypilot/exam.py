@@ -8,8 +8,9 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 from . import prompts
+from .arithmetic import contradicts_working
 from .chunking import Chunk
-from .generation import TopicOf, generate_in_batches, required_text
+from .generation import TopicOf, checked_text, generate_in_batches, required_text
 from .llm import LLM
 
 DIFFICULTIES = ("easy", "medium", "hard")
@@ -86,7 +87,11 @@ def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -
         raise ValueError("each question needs exactly 4 different options")
     if any(_REFERS_TO_OPTIONS.match(option) for option in options):
         raise ValueError('options such as "Both A and B" are not allowed, because options are shuffled')
-    explanation = _name_options(required_text(raw, "explanation", chunk.text), options)
+    explanation = checked_text(raw, "explanation", chunk.text)
+    working = checked_text(raw, "working", chunk.text) if raw.get("working") else ""
+    if contradicts_working(options[correct], f"{working}\n{explanation}"):
+        raise ValueError('"answer" is not the number that "working" arrives at')
+    explanation = _name_options(explanation, options)
 
     # Models put the right answer in the same place too often, so shuffle here.
     right_option = options[correct]
@@ -104,7 +109,7 @@ def _parse_mcq(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -
 
 
 def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random) -> Question:
-    points = [required_text({"point": point}, "point", chunk.text) for point in raw["key_points"]]
+    points = [checked_text({"point": point}, "point", chunk.text) for point in raw["key_points"]]
     if not points:
         raise ValueError('"key_points" is empty')
     return Question(
@@ -113,8 +118,8 @@ def _parse_short(raw: dict, chunk: Chunk, topic_of: TopicOf, rng: random.Random)
         page=chunk.page,
         topic=topic_of(chunk.doc_id, chunk.page),
         question=required_text(raw, "question", chunk.text),
-        explanation=required_text(raw, "explanation", chunk.text),
-        model_answer=required_text(raw, "model_answer", chunk.text),
+        explanation=checked_text(raw, "explanation", chunk.text),
+        model_answer=checked_text(raw, "model_answer", chunk.text),
         key_points=points[:4],
     )
 

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from . import prompts
+from .arithmetic import wrong_sum
 from .chunking import Chunk
 from .errors import BadLLMOutputError, LLMError
 from .keyword_search import tokenize
@@ -166,6 +167,14 @@ def required_text(raw: dict, key: str, material: str = "") -> str:
     text = prompts.restore_label_names(text).strip()
     if not text.strip(".… "):  # small models sometimes copy the "..." from the example
         raise ValueError(f'"{key}" is empty')
+    return text
+
+
+def checked_text(raw: dict, key: str, material: str = "") -> str:
+    """Text that teaches something, so every sum in it must be right."""
+    text = required_text(raw, key, material)
+    if mistake := wrong_sum(text):
+        raise ValueError(f'"{key}" has a wrong sum: {mistake}')
     return text
 
 

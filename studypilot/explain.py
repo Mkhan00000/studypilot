@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from . import prompts
-from .generation import required_text
+from .generation import checked_text
 from .llm import LLM, chat_json
 from .qa import Citation, passages
 from .retrieval import Retriever
@@ -38,7 +38,7 @@ def explain(llm: LLM, topic_or_text: str, retriever: Retriever | None = None) ->
     material = "\n".join([text, *(chunk.text for chunk in chunks)])
 
     def field(data: dict, key: str) -> str:
-        return required_text(data, key, material)
+        return checked_text(data, key, material)
 
     def parse(data: dict) -> Explanation:
         checks = [
