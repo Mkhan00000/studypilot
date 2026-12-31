@@ -49,7 +49,8 @@ def safe(text: object) -> str:
 
 def badge(label: str) -> str:
     """A page number on yellow, as in the app."""
-    return f'<font backColor="{MARK}">&nbsp;{safe(label)}&nbsp;</font>'
+    words = safe(label).replace(" ", "&nbsp;")  # keeps "p. 8" on one line
+    return f'<font backColor="{MARK}">&nbsp;{words}&nbsp;</font>'
 
 
 def build(title: str, story: list[Flowable], margin: float = 18) -> tuple[bytes, int]:
