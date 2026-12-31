@@ -29,9 +29,43 @@ def test_unrelated_question_never_reaches_the_model(retriever):
 
 
 def test_model_can_say_not_found(retriever):
-    answer = answer_question(FakeLLM("NOT_FOUND"), retriever, QUESTION)
+    answer = answer_question(FakeLLM("NOT_FOUND", "NOT_FOUND"), retriever, QUESTION)
     assert not answer.found
     assert answer.closest  # the student still sees where to look
+
+
+def test_everyday_words_get_a_second_look(retriever):
+    llm = FakeLLM("NOT_FOUND", "What does the learning rate control?", "It sets the step size [S1].")
+    answer = answer_question(llm, retriever, QUESTION)
+    assert answer.found and answer.question == QUESTION
+    last_request = llm.calls[2]["messages"][0]["content"]
+    assert QUESTION in last_request and "What does the learning rate control?" in last_request
+
+
+def test_the_second_look_can_still_refuse(retriever):
+    llm = FakeLLM("NOT_FOUND", "What does the learning rate control?", "NOT_FOUND")
+    assert not answer_question(llm, retriever, QUESTION).found
+
+
+def test_a_failed_second_look_is_an_honest_not_found(retriever):
+    assert not answer_question(FakeLLM("NOT_FOUND", RateLimitedError("wait")), retriever, QUESTION).found
+    assert not answer_question(FakeLLM("NOT_FOUND", "Several\nlines of chatter"), retriever, QUESTION).found
+
+
+def test_asking_the_same_question_twice_is_pointless(retriever):
+    assert not answer_question(FakeLLM("NOT_FOUND", QUESTION.lower()), retriever, QUESTION).found
+
+
+def test_a_wrong_source_number_in_an_answer_is_corrected():
+    chunks = [Chunk("d-1", "d", 8, "", "Gradients shrink on their way back through many layers."),
+              Chunk("d-2", "d", 6, "", "The sigmoid function squeezes any number into the range from 0 to 1.")]
+    reply = "Gradients shrink [S1]. The sigmoid squeezes any number into the range 0 to 1 [S1]. It helps [S1]."
+    text, citations = resolve_citations(reply, chunks)
+    assert [citation.page for citation in citations] == [8, 6]
+    assert text == "Gradients shrink ⟦1⟧. The sigmoid squeezes any number into the range 0 to 1 ⟦2⟧. It helps ⟦1⟧."
+    for before in ("[S1] The sigmoid squeezes any number into the range 0 to 1.",
+                   "Two facts:\n- [S1] The sigmoid squeezes any number into the range 0 to 1."):
+        assert [citation.page for citation in resolve_citations(before, chunks)[1]] == [6]
 
 
 def test_uncited_answer_gets_one_reminder(retriever):

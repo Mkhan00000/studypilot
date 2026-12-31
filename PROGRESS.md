@@ -13,3 +13,8 @@ One line per feature: what is done, and what is next.
 - **9. Browser check with a real model:** done. Every page was used by hand, and the bugs found were fixed and covered by tests. Next: documents.
 - **10. Documents:** done. README, LEARNING, DECISIONS and DEPLOY. Next: a fresh install check.
 - **11. Fresh install check:** done. A clean copy installed with the README steps, and all 229 tests passed. Next: try a real Groq key, then deploy (see DEPLOY.md).
+- **12. Hard review:** done. 27 problems found and ranked in REVIEW.md, from a crash that affected every user to small text errors. Next: fix them.
+- **13. Fixes:** done. All 27 fixed, tested and committed one by one. Next: the new features.
+- **14. Dark mode and exam PDF:** done. The switch keeps your place on the page, and exam results download as a PDF. Next: the revision page.
+- **15. Revise in 10 minutes:** done. One page per lecture with facts, pages, weak areas, questions, a timer and a one-page PDF. Code checks that no topic is forgotten. Next: keyboard shortcuts.
+- **16. Flashcard shortcuts:** done. Space, arrow keys and U, checked with real key presses. Next: a full check with a real model.

@@ -1,0 +1,24 @@
+{
+  "in your own words": [
+    {"q": "Why does my model do badly on new data?", "pages": ["ml:5", "ml:2"]},
+    {"q": "My model is great on the data it trained on and terrible on everything else. What is going on?", "pages": ["ml:5", "ml:2"]},
+    {"q": "How do I stop my network from memorising?", "pages": ["nn:9", "ml:5"]},
+    {"q": "How does the computer know which way to change the weights?", "pages": ["ml:4", "nn:6"]},
+    {"q": "Why can't I just check my model on the data it learned from?", "pages": ["ml:2"]},
+    {"q": "My spam filter deletes important emails. Which number should I look at?", "pages": ["ml:7", "ml:6"]},
+    {"q": "Why do the first layers learn so slowly?", "pages": ["nn:8"]},
+    {"q": "Why not just use one big tree?", "pages": ["ml:8"]}
+  ],
+  "not in the lectures": [
+    "How does a support vector machine work?",
+    "What does the attention mechanism in a transformer do?",
+    "What is a B-tree index?",
+    "Who invented backpropagation?",
+    "How many GPUs do I need for training?",
+    "How does PCA reduce the number of features?",
+    "How does naive Bayes classify text?",
+    "What is an ARIMA model used for?",
+    "What is the Q-learning update rule?",
+    "How does k-nearest neighbours pick a class?"
+  ]
+}

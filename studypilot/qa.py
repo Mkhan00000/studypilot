@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, field
 from . import prompts
 from .chunking import Chunk
 from .errors import LLMError
+from .generation import check_source, normalise_label
 from .llm import LLM
 from .retrieval import Retriever
 
@@ -70,6 +71,9 @@ def answer_question(
 
     messages = [{"role": "user", "content": prompts.qa_request(search_question, chunks)}]
     reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
+    if is_not_found(reply) and (reworded := in_lecture_terms(llm, search_question, chunks)):
+        messages = [{"role": "user", "content": prompts.qa_request(search_question, chunks, reworded)}]
+        reply = llm.chat(prompts.QA_SYSTEM, messages, temperature=0.0)
     if not is_not_found(reply) and not _cited_numbers(reply, chunks):
         messages += [
             {"role": "assistant", "content": reply},
@@ -99,6 +103,27 @@ def make_standalone(llm: LLM, history: list[tuple[str, str]], question: str) -> 
     return rewritten if usable else f"{history[-1][0]} {question}"
 
 
+def in_lecture_terms(llm: LLM, question: str, chunks: list[Chunk]) -> str | None:
+    """A second look before saying "not found".
+
+    Students write "my model does badly on new data" and the lecture says "overfitting".
+    Smaller models do not always see that these are the same thing. Returns the question in
+    the lecture's words, or None when it is not covered or there is nothing to reword.
+    """
+    try:
+        reply = llm.chat(
+            prompts.TERMS_SYSTEM,
+            [{"role": "user", "content": prompts.terms_request(question, chunks)}],
+            max_tokens=400,
+            temperature=0.0,
+        ).strip().strip('"')
+    except LLMError:
+        return None
+    is_new = normalise_label(reply) not in ("", normalise_label(question))
+    usable = is_new and len(reply) <= 600 and "\n" not in reply and not is_not_found(reply)
+    return reply if usable else None
+
+
 def is_not_found(reply: str) -> bool:
     """True when the reply is a refusal rather than an answer mentioning the token."""
     normalised = reply.upper().replace(" ", "_").replace("\\", "")
@@ -114,10 +139,11 @@ def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citati
 
     def replace(match: re.Match) -> str:
         marks = []
-        for number in _numbers(match.group(1)):
-            if not 1 <= number <= len(chunks):
-                continue
+        numbers = [number for number in _numbers(match.group(1)) if 1 <= number <= len(chunks)]
+        for number in numbers:
             chunk = chunks[number - 1]
+            if len(numbers) == 1:  # models sometimes write the wrong number after a right fact
+                chunk = check_source({"fact": _claim(reply, match)}, chunk, chunks)
             key = (chunk.doc_id, chunk.page)
             if key not in position:  # two chunks of one page share a citation
                 citations.append(Citation(chunk.doc_id, chunk.page, chunk.text))
@@ -134,6 +160,15 @@ def resolve_citations(reply: str, chunks: list[Chunk]) -> tuple[str, list[Citati
     # Small models copy the citation style onto terms such as "L1", giving "[L1]".
     text = re.sub(r"\[([A-Za-z]{1,3}\d{1,2})\](?!\()", r"\1", text)
     return text.strip(), citations
+
+
+def _claim(reply: str, citation: re.Match) -> str:
+    """The words a citation belongs to. Some models cite before the sentence: "[S1] It is..."."""
+    line = reply[reply.rfind("\n", 0, citation.start() + 1) + 1:]
+    if re.match(r"\s*(?:[-*•]|\d+[.)])?\s*[\[(【]\s*S", line):
+        return re.split(r"[\[【\n]", reply[citation.end():])[0]
+    before = reply[:citation.start()].rstrip().rstrip(".!?")
+    return re.split(r"[.!?]\s|\n|[\]】]", before)[-1]
 
 
 _MARKS = r"(?:⟦\d+⟧\s*)+"
