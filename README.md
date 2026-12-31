@@ -15,16 +15,20 @@ It runs on free tools. The search part works fully on your own computer.
 | **Mock exam** | Writes multiple-choice and short-answer questions at three levels. Answers, explanations and pages appear only after you submit. |
 | **Flashcards** | Makes flip cards. Cards you miss come back in about a minute, and cards you know come back after 1, 3, 7, then 16 days. Exports to Anki. |
 | **Explain it simply** | Explains a topic or a pasted paragraph from zero, with an analogy, a worked example and 3 check questions. |
+| **Revise in 10 minutes** | Puts the whole lecture on one page: key facts with page numbers, your weak areas marked, 3 questions and a timer. |
 | **Dashboard** | Shows topics covered, questions asked, exam scores, flashcard mastery and a ranked list of weak areas with the pages to read again. |
 
-Two sample lectures are included, with a ready-made exam and flashcards, so you can try most of the app without an API key.
+Also included: dark mode, exam results and revision pages as PDF, and flashcards you can study with the keyboard (Space, arrow keys and U to undo).
+
+Two sample lectures come with a ready-made exam, flashcards and revision page, so you can try most of the app without an API key.
 
 ## Screenshots
 
 | | |
 |---|---|
 | ![Answer with page badges](docs/screenshots/ask.jpg) **Answers with page numbers** | ![Exam results](docs/screenshots/exam.jpg) **Marked exam with pages to revise** |
-| ![Flashcard](docs/screenshots/flashcards.jpg) **Flashcards** | ![Simple explanation](docs/screenshots/explain.jpg) **Explain it simply** |
+| ![Flashcard in dark mode](docs/screenshots/flashcards.jpg) **Flashcards, in dark mode** | ![Revision page](docs/screenshots/revise.jpg) **Revise in 10 minutes** |
+| ![Simple explanation](docs/screenshots/explain.jpg) **Explain it simply** | |
 
 ## Run it in 3 steps
 
@@ -46,7 +50,7 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Get a free key from [Groq](https://console.groq.com/keys), open `.env` and paste the key after `GROQ_API_KEY=`. You can also skip this step and paste a key in the app's sidebar. Without any key, the sample exam, the sample flashcards, page search and the dashboard still work.
+Get a free key from [Groq](https://console.groq.com/keys), open `.env` and paste the key after `GROQ_API_KEY=`. You can also skip this step and paste a key in the app's sidebar. Without any key, the sample exam, flashcards and revision page still work, and so do page search and the dashboard.
 
 **3. Start the app**
 
@@ -57,6 +61,37 @@ streamlit run app.py --server.address localhost
 The app opens at http://localhost:8501. The `localhost` part keeps it private: without it, others on the same Wi-Fi could open your app too. The first upload downloads a small search model (about 65 MB), once only.
 
 If PowerShell blocks the activate line, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first. It only affects that window.
+
+## Record a 60-second demo
+
+A short video is the fastest way to show this project to an employer. This script is about 140 words, which fits in 60 seconds at a calm speed.
+
+**Prepare (10 minutes)**
+
+1. Connect a free Groq key, so that answers appear quickly.
+2. Open the sample *Machine Learning Foundations*.
+3. On **Mock exam**, choose the ready-made exam and answer everything except the last question. Your answers are saved, so you can leave the page. Get two wrong on purpose: weak areas look better than a perfect score.
+4. On **Flashcards**, answer three or four cards. Miss at least one.
+5. Close other tabs, hide your bookmarks and set the browser zoom to 110%.
+
+**Record**
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00 | The **Your material** page. Point at the page count and topics. | "Reading slides feels like studying, but most of it is forgotten. StudyPilot turns a lecture into practice. It reads every page and prepares the search on my own computer." |
+| 0:10 | **Ask questions.** Type: *Why does my model do badly on new data?* Click the yellow page badge. | "I ask in my own words. The answer is about overfitting, a word I never used. Every fact shows its page, and code checks that page, not the AI." |
+| 0:22 | Type: *Who won the World Cup?* | "If the lecture does not cover something, it says so." |
+| 0:28 | **Mock exam.** Answer the last question and submit. Scroll to one wrong answer. | "It writes mock exams and explains each mistake. The AI judges my words, but code calculates the score." |
+| 0:38 | **Flashcards.** Press Space, then the right arrow, twice. | "Cards I miss come back sooner." |
+| 0:43 | **Revise in 10 minutes.** Scroll slowly, then switch on dark mode. | "Before an exam, the whole lecture fits on one page." |
+| 0:50 | **Dashboard.** Stop on the weak areas. | "And it tells me what to revise next. I measured the search, and more than 330 tests check the code. The link is below." |
+
+**Tips**
+
+- On Windows 11, press **Windows + Shift + R** to record part of the screen. Clipchamp, which comes with Windows, can cut the waiting time.
+- Record the screen first and your voice second. It is much easier to match them that way.
+- Add captions, because many people watch without sound.
+- Say only what you see working in the recording. If an answer looks wrong, ask another question and do not hide the problem in an interview.
 
 ## How it works
 
@@ -91,7 +126,7 @@ If PowerShell blocks the activate line, run `Set-ExecutionPolicy -Scope Process 
      +--> exam.py        questions   --> scoring.py  marks
      +--> flashcards.py  cards       --> storage.py  progress (SQLite)
      +--> explain.py     explanations        |
-                                             v
+     +--> revise.py      one-page summary    v
                                        progress.py   weak areas
 ```
 
@@ -104,9 +139,11 @@ app.py                 starts the app
 studypilot/            all the logic, with no interface code
 ui/                    theme, sidebar, charts and shared pieces
 views/                 one file per page
-sample_data/           two sample lectures, one exam, one set of cards
+assets/fonts/          fonts for the PDF files
+sample_data/           two sample lectures with an exam, cards and a revision page
 scripts/               search evaluation and sample file maker
 tests/                 automatic tests
+.github/workflows/     runs the tests on every push to GitHub
 ```
 
 ## Tech stack
@@ -120,11 +157,12 @@ tests/                 automatic tests
 | Keyword search | BM25, written from scratch | Finds short exact terms such as "gini" |
 | Language model | Groq, Google Gemini or Ollama | All have a free option and share one chat format |
 | Progress | SQLite | One file, no server |
-| Tests | pytest and Streamlit AppTest | Logic and pages are both tested |
+| PDF export | ReportLab | Works on any server, with no browser or Word needed |
+| Tests | pytest, Streamlit AppTest and Ruff | Logic, pages and code style are all checked |
 
 ## Quality checks
 
-Run the tests:
+Run the tests. There are more than 330, and they need no API key:
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -145,6 +183,18 @@ python scripts/evaluate_retrieval.py
 
 I wrote these questions for the two sample lectures. They show that adding keyword search helped, but they are too few to promise the same result on every lecture.
 
+## Security and privacy
+
+I reviewed the first version as an attacker would, found 27 problems and fixed them all. [REVIEW.md](REVIEW.md) lists each one, and the risks that remain. The main protections:
+
+- **Files:** limits on size, unpacked size, pages and words. The original upload is never saved, only its text.
+- **AI text:** images, links and HTML are removed before it is shown, so a hostile PDF cannot send data out through the page.
+- **Prompt injection:** uploaded text is marked as material, and code checks every page number, quote and score.
+- **Keys:** read from `.env`, or kept only in the browser session. They are never saved or committed.
+- **Public sites:** a private space for each visitor, deleted after 7 unused days, and an hourly limit on the shared AI key.
+
+When an AI model is connected, your questions and the matching parts of your files are sent to that company. With Ollama, everything stays on your computer.
+
 ## What I learned
 
 - **Splitting text decides what search can find.** Keeping each piece on one page made exact citations simple.
@@ -158,6 +208,8 @@ I wrote these questions for the two sample lectures. They show that adding keywo
 - Scanned pages and pictures have no text, so they are skipped. Use a free OCR tool first.
 - The search model is made for English.
 - AI-written questions can be wrong. Each one shows its page so you can check it.
+- The AI features were developed with a small free model. Quality with other models has not been measured yet.
+- Very long files are summarised from evenly spread samples. Topics that did not fit are named on the page.
 - Marks for short answers are a guide, not an official grade.
 
 ## Future improvements
@@ -171,6 +223,12 @@ I wrote these questions for the two sample lectures. They show that adding keywo
 ## More documents
 
 - [LEARNING.md](LEARNING.md) teaches every idea in this project from zero.
+- [INTERVIEW.md](INTERVIEW.md) answers the 20 hardest questions about it.
+- [REVIEW.md](REVIEW.md) is the security and quality review, with every problem and fix.
 - [DEPLOY.md](DEPLOY.md) shows how to put the app online for free.
 - [DECISIONS.md](DECISIONS.md) records why things were built this way.
 - [PROGRESS.md](PROGRESS.md) lists what was done, in order.
+
+## Licence
+
+[MIT](LICENSE). The fonts in `assets/fonts` have their own free licence, included in that folder.

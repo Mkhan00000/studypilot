@@ -2,7 +2,7 @@
 
 This guide uses **Streamlit Community Cloud**, which is free for public apps. It takes about 20 minutes. You need a [GitHub](https://github.com) account and a free [Groq key](https://console.groq.com/keys).
 
-## Before you start: three checks
+## Before you start: four checks
 
 Do these before the code becomes public.
 
@@ -41,6 +41,8 @@ This also gives every commit the current date.
 python -m pytest
 ```
 
+**4. Your name in the licence.** Open `LICENSE` and replace "The StudyPilot author" with your own name, or a name you are happy to show in public.
+
 ## Step 1: Put the code on GitHub
 
 1. Go to [github.com/new](https://github.com/new).
@@ -56,6 +58,8 @@ git push -u origin main
 ```
 
 Git may open a browser window and ask you to sign in.
+
+6. Open the **Actions** tab of your repository. The tests start by themselves after every push, and a green tick means they passed. The first run takes a few minutes.
 
 ## Step 2: Create the app
 
@@ -83,7 +87,7 @@ The first start takes a few minutes, because it installs everything. The first u
 
 | Choice | Result |
 |---|---|
-| **With your key** | Visitors can use every feature at once. They all share your free limit, so a busy day can use it up. |
+| **With your key** | Visitors can use every feature at once. StudyPilot allows 40 AI requests an hour per visitor and 200 for everyone together. A busy day can still use up your free limit. |
 | **Without a key** | Remove the `GROQ_API_KEY` line. Visitors can use the samples, or paste their own key in the sidebar. |
 
 For a portfolio, using your key gives the best first impression. Groq's free plan has no card attached, so it cannot cost you money. You can delete the key at any time in the Groq console.
@@ -94,19 +98,22 @@ For a portfolio, using your key gives the best first impression. Groq's free pla
 
 Open your app link and go through this list:
 
-- [ ] The page address contains `?space=` and a long code.
+- [ ] The page address contains `?space=` and a long code, and a notice explains privacy.
 - [ ] The sidebar says **Groq connected**.
 - [ ] **Open sample** loads *Machine Learning Foundations*.
 - [ ] A question such as "What is overfitting?" gives an answer with a yellow page badge.
 - [ ] A question such as "Who won the World Cup?" gets an honest "I could not find this".
-- [ ] A 2-question mock exam can be created and submitted.
+- [ ] A 2-question mock exam can be created and submitted, and the result downloads as a PDF.
+- [ ] The dark mode switch works, and flashcards react to the Space key.
 - [ ] A second browser, or a private window, shows an empty library.
 
 Then add the link to the top of `README.md`, to your GitHub repository's **About** box and to your CV.
 
 ## Good to know
 
-**Data is temporary.** Streamlit does not promise to keep files that an app saves. A restart or a new version can delete uploads and scores. For a demo that is fine. To keep data, move it to a hosted database.
+**Data is temporary.** Streamlit does not promise to keep files that an app saves. A restart or a new version can delete uploads and scores. StudyPilot also deletes any space that nobody has opened for 7 days. For a demo that is fine. To keep data, move it to a hosted database.
+
+**Uploads are smaller on a public site.** Each visitor can keep 10 files of up to 300 pages and 120,000 words. You can change these numbers in `studypilot/config.py`, under `PUBLIC_LIMITS`.
 
 **The private code is not a password.** Anyone with the full address, including `?space=...`, can open that space. Share the short address without it, and ask visitors not to upload private files.
 

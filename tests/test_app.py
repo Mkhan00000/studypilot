@@ -120,7 +120,7 @@ def test_ai_exam_from_start_to_finish(sample, monkeypatch):
     app.text_area[0].set_value("one idea")
     app.main.radio[0].set_value(0).run()
     button(app, "Submit exam").click().run()
-    assert not app.error and "Well done" in words(app) and "Because y" in words(app)
+    assert not app.error and "Well done" not in words(app) and "Because y" in words(app)
 
 
 def test_make_and_study_flashcards(sample, monkeypatch):

@@ -150,8 +150,9 @@ def _read_marks(item: dict, question: Question, answer: str) -> Result:
         # point in the same words always earns the credit.
         proven = point["covered"] and is_quoted(str(point.get("evidence", "")), answer)
         covered.append(proven or states_exactly(answer, key_point))
-    feedback = str(item.get("feedback", "")).strip()
-    return Result(points_for(covered), SHORT_POINTS, feedback, covered)
+    # No comment from the model: it mixed up questions and contradicted its own marks.
+    # The list of key points and the model answer already show what was missing.
+    return Result(points_for(covered), SHORT_POINTS, covered=covered)
 
 
 def _grade_with_keywords(question: Question, answer: str) -> Result:

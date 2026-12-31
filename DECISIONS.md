@@ -46,19 +46,35 @@ Each entry says what was chosen, why, and what was given up.
 
 **Topics come from page numbers.** If the model named a topic for each question, one topic would soon have three names, and progress could not be tracked.
 
+**Answers are saved after every click.** An exam lives in the database, not only in the browser, so a refresh or a locked phone loses nothing.
+
+## Revise in 10 minutes
+
+**Two steps: facts first, then the big picture.** Free AI plans cannot take a long lecture in one request. Each part gives its key facts, and a last request reads only those facts.
+
+**Code checks that every topic is there.** A real small model skipped 4 of 8 pages without saying so. Forgotten topics are asked for once more, and any that are still missing are named. The cost is up to one extra request per part.
+
+**The PDF always fits on one page.** The text gets smaller, step by step, until it fits. The number and length of facts are limited, so it stays readable.
+
 ## Flashcards and progress
 
 **Leitner boxes instead of SM-2.** The rule is simple to explain: know a card and it moves up a box, miss it and it goes back to the start. The waits are 1, 3, 7 and 16 days.
 
 **Mastery counts exams more than cards.** Saying "I know it" is weaker evidence than answering a question, so a card counts half. Only the last 3 exams on a topic count, so improvement shows quickly.
 
+**Keyboard: Space, arrow keys and U.** The hands stay in one place. Undo exists because one wrong key would otherwise hide a card for days.
+
 ## Interface
+
+**Dark mode uses Streamlit's own theme.** Our switch presses Streamlit's hidden menu, so charts and menus change too, and nothing on the page is lost. The risk: a new Streamlit version may rename that menu. Then the switch falls back to reloading the page.
 
 **Yellow is used only for page citations.** It looks like a highlighter, and it always means "this is where it came from".
 
 **Fonts load from Google Fonts.** Atkinson Hyperlegible is designed to be easy to read. Without internet access, the app uses a system font.
 
-**Text from files and from the AI is escaped.** A lecture that contains HTML or formatting cannot change the page.
+**Text from files and from the AI is escaped.** A lecture that contains HTML or formatting cannot change the page. Images and links are removed too, because a browser would load a hostile image by itself and send data out in its address.
+
+**ReportLab makes the PDF files.** It works on a small server without a browser. DejaVu fonts are included, because the built-in PDF fonts cannot show many symbols. Chinese and Arabic text is not supported in these files.
 
 ## Data
 
@@ -66,6 +82,10 @@ Each entry says what was chosen, why, and what was given up.
 
 **The original upload is not kept.** Only its text, chunks and vectors are saved.
 
-**Public mode gives each visitor a private space.** `STUDYPILOT_MULTIUSER=1` adds a long random code to the page address. This keeps visitors apart without accounts, but anyone with the full address can open that space.
+**Public mode gives each visitor a private space.** `STUDYPILOT_MULTIUSER=1` adds a long random code to the page address. This keeps visitors apart without accounts, but anyone with the full address can open that space. Only the server can create codes, and a space is deleted after 7 days without a visit.
+
+**The owner's AI key is shared fairly.** On a public site, each visitor gets 40 requests an hour and everyone together gets 200. A visitor who connects their own key has no limit from us.
+
+**One PDF is read at a time.** The PDF library crashes the whole program if two threads use it at once. A lock is simple and safe. The cost is that uploads wait for each other for a moment.
 
 **A key pasted in the sidebar is never saved.** It lives only in that browser session.

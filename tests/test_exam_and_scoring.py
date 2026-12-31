@@ -168,17 +168,17 @@ def test_short_answer_points(covered, points):
     assert points_for(covered) == points
 
 
-def marks(number, *evidence, feedback="Good."):
+def marks(number, *evidence):
     """One marked answer in the format the model must use. Empty evidence = not covered."""
     points = [{"point": "p", "evidence": words, "covered": bool(words)} for words in evidence]
-    return {"id": number, "points": points, "feedback": feedback}
+    return {"id": number, "points": points, "feedback": "A comment nobody asked for."}
 
 
 def test_model_decides_key_points_and_code_adds_them_up():
-    llm = FakeLLM({"results": [marks(1, "low training error", "", feedback="Nice start.")]})
+    llm = FakeLLM({"results": [marks(1, "low training error", "")]})
     result = grade_exam([MCQ, SHORT], [2, "low training error"], llm)
     assert [r.earned for r in result] == [1, 1]
-    assert result[1].feedback == "Nice start." and not result[1].estimated
+    assert result[1].feedback == "" and not result[1].estimated
     assert percent(result) == 67
 
 
