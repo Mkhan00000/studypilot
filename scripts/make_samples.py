@@ -209,6 +209,9 @@ def make_pptx(path: Path) -> None:
             for paragraph in frame.paragraphs:
                 paragraph.font.size = Pt(24)
         slide.notes_slide.notes_text_frame.text = notes
+    details = deck.core_properties  # python-pptx fills in its own author's name
+    details.author = details.last_modified_by = "StudyPilot sample"
+    details.title = "Neural Networks Basics"
     deck.save(str(path))
 
 
