@@ -145,7 +145,7 @@ def required_text(raw: dict, key: str, material: str = "") -> str:
         text = re.sub(r"(^|[.!?]\s+)(?:[Tt]he\s+)?(?:[Ss]ource\s+)?S\d{1,2}\b", r"\1The lecture", text)
         text = re.sub(r"\b(?:the\s+)?(?:source\s+)?S\d{1,2}\b", "the lecture", text)
     text = prompts.restore_label_names(text).strip()
-    if not text:
+    if not text.strip(".… "):  # small models sometimes copy the "..." from the example
         raise ValueError(f'"{key}" is empty')
     return text
 

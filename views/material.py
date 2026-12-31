@@ -161,7 +161,8 @@ if config.is_multiuser():
         f"**This is a public demo, so please do not upload private files.** The address of this "
         f"page is the key to your files: bookmark it to come back, and do not share it. Files "
         f"are deleted after {KEEP_DAYS} days without a visit, and may go sooner if the site "
-        "restarts.", icon=":material/lock:")
+        "restarts. To write answers, the AI service is sent parts of your files.",
+        icon=":material/lock:")
 
 upload_box()
 for doc_id in st.session_state.get("just_added", []):

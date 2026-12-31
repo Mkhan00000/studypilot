@@ -154,3 +154,9 @@ def test_the_fullest_sheet_still_prints_on_one_page():
     sheet = RevisionSheet("picture " * 45, points, questions, ["Missing topic"] * 3)
     pdf = sheet_to_pdf("Name", sheet, lambda page: f"Topic {page % MAX_TOPICS}", lambda page: f"p. {page}")
     assert extract("a.pdf", pdf).total_pages == 1
+
+
+def test_a_copied_placeholder_is_not_a_fact():
+    copied = {"points": [{"source": "S1", "term": "...", "fact": "..."}]}
+    sheet = make_sheet(FakeLLM(copied, facts(1, 2), finish(1, 2, 2)), lecture(2), one_topic)
+    assert [point.term for point in sheet.points] == ["Fact 1", "Fact 2"]
