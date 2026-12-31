@@ -1,4 +1,4 @@
-"""Sample lectures plus a hand-written exam and flashcards for them.
+"""Sample lectures plus a hand-written exam, flashcards and revision sheet for them.
 
 This lets someone try the exam, flashcards and dashboard straight away, even with no
 API key. The demo questions were written by hand, not generated.
@@ -13,6 +13,7 @@ from . import config
 from .exam import Question
 from .library import DocumentInfo, Library, document_id
 from .library import Progress as OnProgress
+from .revise import RevisionSheet
 from .storage import Database
 
 SAMPLES = {
@@ -51,6 +52,12 @@ def demo_questions(documents: list[DocumentInfo]) -> list[Question]:
         for document in documents
         for raw in _ready_made(document)["questions"]
     ]
+
+
+def ready_sheet(document: DocumentInfo) -> RevisionSheet | None:
+    """The hand-written revision sheet of a sample."""
+    saved = _ready_made(document).get("revision")
+    return RevisionSheet.from_dict(saved) if saved else None
 
 
 def _ready_made(document: DocumentInfo) -> dict:

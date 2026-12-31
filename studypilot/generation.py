@@ -74,7 +74,7 @@ def generate_in_batches(
         offset += 1
 
         def parse(data: dict, sample=sample) -> list[tuple[Chunk, T]]:
-            return _parse_items(data, list_key, sample, parse_item, label_of, seen)
+            return parse_items(data, list_key, sample, parse_item, label_of, seen)
 
         try:
             batch = chat_json(llm, system, build_request(sample, ask, labels), parse)
@@ -100,7 +100,7 @@ def generate_in_batches(
     return items
 
 
-def _parse_items(data, list_key, sample, parse_item, label_of, seen) -> list[tuple]:
+def parse_items(data, list_key, sample, parse_item, label_of, seen) -> list[tuple]:
     """Keep the good items. Complain to the model only if every one of them is bad."""
     good, problems, new_labels = [], [], set()
     for raw in data[list_key]:

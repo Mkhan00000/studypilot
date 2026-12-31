@@ -17,7 +17,7 @@ from studypilot.library import Library
 from studypilot.storage import Database
 from ui import state
 
-PAGES = ["material", "ask", "exam", "flashcards", "explain", "dashboard"]
+PAGES = ["material", "ask", "exam", "flashcards", "revise", "explain", "dashboard"]
 SAMPLE = "Machine Learning Foundations.pdf"
 
 
@@ -375,3 +375,24 @@ def test_only_the_owners_key_is_rationed_on_a_public_site(workspace, monkeypatch
     own_key.run().switch_page("views/explain.py").run()
     assert set(kinds) == {"OpenAICompatibleLLM", "SharedLLM"}
     assert kinds[-1] == "OpenAICompatibleLLM"
+
+
+def test_the_sample_has_a_ready_made_revision_page(sample):
+    app = open_page("revise")
+    assert "The big picture" in words(app) and "Learning rate" in words(app)
+    assert len(app.expander) == 3 and len(app.get("download_button")) == 1
+
+
+def test_making_a_revision_page(workspace, monkeypatch):
+    Library(workspace / "docs", FakeEmbedder()).add(
+        "own.pdf", make_pdf(["Databases\nA primary key identifies each row.", "Joins\nA join links tables."]))
+    assert button(open_page("revise"), "Make my revision page").disabled  # no AI model yet
+    use_llm(monkeypatch,
+            {"points": [{"source": "S1", "term": "Primary key", "fact": "Identifies each row."},
+                        {"source": "S2", "term": "Join", "fact": "Links tables."}]},
+            {"big_picture": "Tables are linked by keys.", "questions": [
+                {"fact": 1, "question": f"Q{n}?", "answer": "A"} for n in range(3)]})
+    app = open_page("revise")
+    button(app, "Make my revision page").click().run()
+    assert not app.error and "Tables are linked by keys" in words(app) and "Links tables" in words(app)
+    assert "Links tables" in words(open_page("revise"))  # saved, so it is made only once

@@ -2,112 +2,489 @@
   "Machine Learning Foundations.pdf": {
     "questions": [
       {
-        "kind": "mcq", "page": 2,
+        "kind": "mcq",
+        "page": 2,
         "question": "You scale the whole dataset first and only then split it into training and test sets. What problem does this cause?",
-        "options": ["Data leakage", "Underfitting", "Class imbalance", "A learning rate that is too small"],
+        "options": [
+          "Data leakage",
+          "Underfitting",
+          "Class imbalance",
+          "A learning rate that is too small"
+        ],
         "correct": 0,
         "explanation": "The scaler has already seen the test data, so information from the test set leaks into training. Split first, then fit the scaler on the training set only."
       },
       {
-        "kind": "mcq", "page": 3,
+        "kind": "mcq",
+        "page": 3,
         "question": "The true values are 3 and 5. A model predicts 2 and 7. What is the mean squared error?",
-        "options": ["1.5", "2.5", "3", "5"],
+        "options": [
+          "1.5",
+          "2.5",
+          "3",
+          "5"
+        ],
         "correct": 1,
         "explanation": "The errors are 1 and 2. Squared, they are 1 and 4, and their average is 2.5. An answer of 1.5 is the mean absolute error, which does not square the errors."
       },
       {
-        "kind": "mcq", "page": 4,
+        "kind": "mcq",
+        "page": 4,
         "question": "A weight is 4, its gradient is 6 and the learning rate is 0.1. What is the weight after one step of gradient descent?",
-        "options": ["4.6", "2", "3.4", "0.6"],
+        "options": [
+          "4.6",
+          "2",
+          "3.4",
+          "0.6"
+        ],
         "correct": 2,
         "explanation": "New weight = 4 - 0.1 x 6 = 3.4. Adding instead of subtracting gives 4.6, which would move uphill and increase the loss."
       },
       {
-        "kind": "mcq", "page": 5,
+        "kind": "mcq",
+        "page": 5,
         "question": "Which method can push some weights to exactly zero, so that it also selects features?",
-        "options": ["L2 regularisation (ridge)", "Early stopping", "Collecting more data", "L1 regularisation (lasso)"],
+        "options": [
+          "L2 regularisation (ridge)",
+          "Early stopping",
+          "Collecting more data",
+          "L1 regularisation (lasso)"
+        ],
         "correct": 3,
         "explanation": "L1 adds the sum of the absolute weights and can make some of them exactly zero. L2 shrinks all the weights but rarely makes any of them exactly zero."
       },
       {
-        "kind": "mcq", "page": 7,
+        "kind": "mcq",
+        "page": 7,
         "question": "Only 1 percent of transactions are fraud. A model always predicts \"not fraud\". Which statement is true?",
-        "options": ["Its accuracy is 99 percent and its recall for fraud is 0", "Its accuracy is 1 percent", "Its recall for fraud is 99 percent", "It has many false positives"],
+        "options": [
+          "Its accuracy is 99 percent and its recall for fraud is 0",
+          "Its accuracy is 1 percent",
+          "Its recall for fraud is 99 percent",
+          "It has many false positives"
+        ],
         "correct": 0,
         "explanation": "It is right about the 99 percent that are not fraud, but it finds none of the real fraud, so recall is 0. This is why accuracy misleads when classes are imbalanced."
       },
       {
-        "kind": "short", "page": 5,
+        "kind": "short",
+        "page": 5,
         "question": "How can you tell from the training and validation errors that a model is overfitting, and why does it happen?",
-        "options": [], "correct": null,
+        "options": [],
+        "correct": null,
         "model_answer": "The training error is low but the validation error is much higher. It happens because the model has learned the noise in the training data as well as the real pattern.",
-        "key_points": ["training error is low", "validation error is much higher", "the model learned noise in the training data"],
+        "key_points": [
+          "training error is low",
+          "validation error is much higher",
+          "the model learned noise in the training data"
+        ],
         "explanation": "A model that learned only the real pattern would do about equally well on new data. A large gap between the two errors shows that it did not."
       },
       {
-        "kind": "short", "page": 8,
+        "kind": "short",
+        "page": 8,
         "question": "Why does a random forest usually overfit less than a single decision tree?",
-        "options": [], "correct": null,
+        "options": [],
+        "correct": null,
         "model_answer": "It combines many trees. Each tree sees a random sample of rows and random subsets of features, so the trees differ and their individual mistakes tend to cancel out.",
-        "key_points": ["combines many decision trees", "each tree gets random rows and random features", "individual mistakes cancel out"],
+        "key_points": [
+          "combines many decision trees",
+          "each tree gets random rows and random features",
+          "individual mistakes cancel out"
+        ],
         "explanation": "Averaging many different trees lowers the variance. If every tree were identical, combining them would change nothing."
       }
     ],
     "cards": [
-      {"page": 1, "front": "What is the difference between supervised and unsupervised learning?", "back": "Supervised learning uses labelled data. Unsupervised learning finds structure in data with no labels."},
-      {"page": 2, "front": "Hyperparameter vs parameter?", "back": "A hyperparameter is chosen by the developer before training. A parameter is learned from the data."},
-      {"page": 2, "front": "What is data leakage?", "back": "Information from the test set sneaking into training, which makes results look better than they really are."},
-      {"page": 3, "front": "How do you calculate mean squared error (MSE)?", "back": "Square the difference between each prediction and its true value, then take the average."},
-      {"page": 4, "front": "Update rule for gradient descent?", "back": "new weight = old weight - learning rate x gradient"},
-      {"page": 4, "front": "What is an epoch?", "back": "One full pass through the training data."},
-      {"page": 5, "front": "L1 vs L2 regularisation?", "back": "L1 (lasso) can push weights to exactly zero. L2 (ridge) shrinks all weights but rarely makes them zero."},
-      {"page": 6, "front": "What does the sigmoid function do?", "back": "It squeezes any number into the range 0 to 1, so it can be read as a probability. The sigmoid of 0 is 0.5."},
-      {"page": 7, "front": "Formula for precision?", "back": "TP / (TP + FP): of everything the model flagged, how much was right."},
-      {"page": 7, "front": "Formula for recall?", "back": "TP / (TP + FN): of everything that should have been flagged, how much was found."},
-      {"page": 8, "front": "What is bootstrapping in a random forest?", "back": "Giving each tree a random sample of the rows, drawn with replacement."}
-    ]
+      {
+        "page": 1,
+        "front": "What is the difference between supervised and unsupervised learning?",
+        "back": "Supervised learning uses labelled data. Unsupervised learning finds structure in data with no labels."
+      },
+      {
+        "page": 2,
+        "front": "Hyperparameter vs parameter?",
+        "back": "A hyperparameter is chosen by the developer before training. A parameter is learned from the data."
+      },
+      {
+        "page": 2,
+        "front": "What is data leakage?",
+        "back": "Information from the test set sneaking into training, which makes results look better than they really are."
+      },
+      {
+        "page": 3,
+        "front": "How do you calculate mean squared error (MSE)?",
+        "back": "Square the difference between each prediction and its true value, then take the average."
+      },
+      {
+        "page": 4,
+        "front": "Update rule for gradient descent?",
+        "back": "new weight = old weight - learning rate x gradient"
+      },
+      {
+        "page": 4,
+        "front": "What is an epoch?",
+        "back": "One full pass through the training data."
+      },
+      {
+        "page": 5,
+        "front": "L1 vs L2 regularisation?",
+        "back": "L1 (lasso) can push weights to exactly zero. L2 (ridge) shrinks all weights but rarely makes them zero."
+      },
+      {
+        "page": 6,
+        "front": "What does the sigmoid function do?",
+        "back": "It squeezes any number into the range 0 to 1, so it can be read as a probability. The sigmoid of 0 is 0.5."
+      },
+      {
+        "page": 7,
+        "front": "Formula for precision?",
+        "back": "TP / (TP + FP): of everything the model flagged, how much was right."
+      },
+      {
+        "page": 7,
+        "front": "Formula for recall?",
+        "back": "TP / (TP + FN): of everything that should have been flagged, how much was found."
+      },
+      {
+        "page": 8,
+        "front": "What is bootstrapping in a random forest?",
+        "back": "Giving each tree a random sample of the rows, drawn with replacement."
+      }
+    ],
+    "revision": {
+      "big_picture": "A model learns patterns from data by lowering a loss step by step. What counts is how well it does on data it has never seen, so learning must not turn into memorising.",
+      "points": [
+        {
+          "term": "Supervised learning",
+          "fact": "Uses labelled data. Regression predicts a number, classification predicts a category.",
+          "page": 1
+        },
+        {
+          "term": "Other types",
+          "fact": "Unsupervised learning finds structure without labels. Reinforcement learning uses trial, error and rewards.",
+          "page": 1
+        },
+        {
+          "term": "Data split",
+          "fact": "Fit on the training set, tune on the validation set, and use the test set once at the end.",
+          "page": 2
+        },
+        {
+          "term": "Data leakage",
+          "fact": "Test information sneaks into training. Split first, then fit the scaler on the training set only.",
+          "page": 2
+        },
+        {
+          "term": "Linear regression",
+          "fact": "y = wx + b. The best line has the smallest mean squared error.",
+          "page": 3
+        },
+        {
+          "term": "Mean squared error",
+          "fact": "Square each error, then average. Errors of 1 and 2 give (1 + 4) / 2 = 2.5. Sensitive to outliers.",
+          "page": 3
+        },
+        {
+          "term": "Update rule",
+          "fact": "new weight = old weight - learning rate x gradient. Example: 4 - 0.1 x 6 = 3.4.",
+          "page": 4
+        },
+        {
+          "term": "Learning rate",
+          "fact": "Too small makes training very slow. Too large makes the loss bounce around or grow.",
+          "page": 4
+        },
+        {
+          "term": "Mini-batch",
+          "fact": "Uses 32 to 256 examples per step. One pass through all the training data is an epoch.",
+          "page": 4
+        },
+        {
+          "term": "Overfitting",
+          "fact": "Low training error but much higher validation error. When both are high, it is underfitting.",
+          "page": 5
+        },
+        {
+          "term": "L1 and L2",
+          "fact": "L1 (lasso) can push weights to exactly zero. L2 (ridge) only shrinks them.",
+          "page": 5
+        },
+        {
+          "term": "Logistic regression",
+          "fact": "A classifier, despite its name. The sigmoid turns a weighted sum into a probability from 0 to 1.",
+          "page": 6
+        },
+        {
+          "term": "Threshold",
+          "fact": "Usually 0.5. Lower it when missing a case is worse than a false alarm.",
+          "page": 6
+        },
+        {
+          "term": "Precision",
+          "fact": "TP / (TP + FP). Of everything flagged, how much was right.",
+          "page": 7
+        },
+        {
+          "term": "Recall",
+          "fact": "TP / (TP + FN). Of everything that should be flagged, how much was found.",
+          "page": 7
+        },
+        {
+          "term": "Accuracy",
+          "fact": "Misleading when classes are imbalanced, for example with only 1 percent fraud.",
+          "page": 7
+        },
+        {
+          "term": "Decision tree",
+          "fact": "Asks the yes or no question that reduces impurity the most. Very deep trees overfit.",
+          "page": 8
+        },
+        {
+          "term": "Random forest",
+          "fact": "Many trees on random rows and features. Their mistakes tend to cancel out.",
+          "page": 8
+        }
+      ],
+      "questions": [
+        {
+          "question": "Training error is low and validation error is high. What is wrong, and what is one fix?",
+          "answer": "The model overfits. Use more data, a simpler model, early stopping or regularisation.",
+          "page": 5
+        },
+        {
+          "question": "A weight is 2, its gradient is 5 and the learning rate is 0.1. What is the new weight?",
+          "answer": "2 - 0.1 x 5 = 1.5",
+          "page": 4
+        },
+        {
+          "question": "A model flags 10 cases, 8 are right, and it misses 8 others. What are precision and recall?",
+          "answer": "Precision is 8 / 10 = 0.8. Recall is 8 / 16 = 0.5.",
+          "page": 7
+        }
+      ],
+      "pages_read": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
   },
   "Neural Networks Basics.pptx": {
     "questions": [
       {
-        "kind": "mcq", "page": 3,
+        "kind": "mcq",
+        "page": 3,
         "question": "What happens to a deep network if you remove all of its activation functions?",
-        "options": ["It trains faster and becomes more accurate", "It behaves like one big linear function", "Its outputs always add up to 1", "It can no longer use a bias"],
+        "options": [
+          "It trains faster and becomes more accurate",
+          "It behaves like one big linear function",
+          "Its outputs always add up to 1",
+          "It can no longer use a bias"
+        ],
         "correct": 1,
         "explanation": "Stacking linear steps only gives another linear step, so the extra layers add nothing. Outputs that add up to 1 come from softmax."
       },
       {
-        "kind": "mcq", "page": 4,
+        "kind": "mcq",
+        "page": 4,
         "question": "A fully connected layer has 3 inputs and 4 neurons. How many parameters does it have, including biases?",
-        "options": ["7", "12", "16", "24"],
+        "options": [
+          "7",
+          "12",
+          "16",
+          "24"
+        ],
         "correct": 2,
         "explanation": "There are 3 x 4 = 12 weights plus one bias for each of the 4 neurons, which makes 16. An answer of 12 forgets the biases."
       },
       {
-        "kind": "mcq", "page": 8,
+        "kind": "mcq",
+        "page": 8,
         "question": "Which change helps with the vanishing gradient problem?",
-        "options": ["Replacing sigmoid with ReLU", "Adding many more sigmoid layers", "Removing residual connections", "Switching off the output layer"],
+        "options": [
+          "Replacing sigmoid with ReLU",
+          "Adding many more sigmoid layers",
+          "Removing residual connections",
+          "Switching off the output layer"
+        ],
         "correct": 0,
         "explanation": "The slope of the sigmoid is at most 0.25, so gradients shrink at every layer. ReLU avoids this for positive inputs. More sigmoid layers would make it worse."
       },
       {
-        "kind": "short", "page": 6,
+        "kind": "short",
+        "page": 6,
         "question": "Explain the difference between backpropagation and gradient descent.",
-        "options": [], "correct": null,
+        "options": [],
+        "correct": null,
         "model_answer": "Backpropagation calculates the gradients, showing how much each weight contributed to the error. Gradient descent then uses those gradients to update the weights.",
-        "key_points": ["backpropagation calculates the gradients", "gradient descent uses the gradients to update the weights"],
+        "key_points": [
+          "backpropagation calculates the gradients",
+          "gradient descent uses the gradients to update the weights"
+        ],
         "explanation": "They are two separate steps that are often confused. One finds the direction and the other takes the step."
       }
     ],
     "cards": [
-      {"page": 2, "front": "What does an artificial neuron compute?", "back": "It multiplies each input by a weight, adds them up with a bias, and passes the total through an activation function."},
-      {"page": 3, "front": "What does ReLU return?", "back": "The input if it is positive, otherwise 0."},
-      {"page": 3, "front": "What does softmax do?", "back": "It turns a list of scores into probabilities that add up to 1."},
-      {"page": 5, "front": "Which loss is used for classification in a neural network?", "back": "Cross-entropy. Regression uses mean squared error."},
-      {"page": 6, "front": "What does backpropagation work out?", "back": "How much each weight contributed to the error, moving backwards from the loss with the chain rule."},
-      {"page": 7, "front": "Which two ideas does the Adam optimiser combine?", "back": "Momentum and RMSProp."},
-      {"page": 8, "front": "What is the vanishing gradient problem?", "back": "Gradients shrink as they pass back through many layers, so the early layers learn very slowly."},
-      {"page": 9, "front": "Is dropout used when making real predictions?", "back": "No. It switches off random neurons during training only."}
-    ]
+      {
+        "page": 2,
+        "front": "What does an artificial neuron compute?",
+        "back": "It multiplies each input by a weight, adds them up with a bias, and passes the total through an activation function."
+      },
+      {
+        "page": 3,
+        "front": "What does ReLU return?",
+        "back": "The input if it is positive, otherwise 0."
+      },
+      {
+        "page": 3,
+        "front": "What does softmax do?",
+        "back": "It turns a list of scores into probabilities that add up to 1."
+      },
+      {
+        "page": 5,
+        "front": "Which loss is used for classification in a neural network?",
+        "back": "Cross-entropy. Regression uses mean squared error."
+      },
+      {
+        "page": 6,
+        "front": "What does backpropagation work out?",
+        "back": "How much each weight contributed to the error, moving backwards from the loss with the chain rule."
+      },
+      {
+        "page": 7,
+        "front": "Which two ideas does the Adam optimiser combine?",
+        "back": "Momentum and RMSProp."
+      },
+      {
+        "page": 8,
+        "front": "What is the vanishing gradient problem?",
+        "back": "Gradients shrink as they pass back through many layers, so the early layers learn very slowly."
+      },
+      {
+        "page": 9,
+        "front": "Is dropout used when making real predictions?",
+        "back": "No. It switches off random neurons during training only."
+      }
+    ],
+    "revision": {
+      "big_picture": "A network predicts in a forward pass and measures its error with a loss. Backpropagation and an optimiser then adjust the weights, again and again.",
+      "points": [
+        {
+          "term": "Neuron",
+          "fact": "Multiplies each input by a weight, adds the results and a bias, then applies an activation function.",
+          "page": 2
+        },
+        {
+          "term": "Example",
+          "fact": "Inputs 1 and 2, weights 0.5 and 0.25, bias 0.1: 0.5 + 0.5 + 0.1 = 1.1 before the activation.",
+          "page": 2
+        },
+        {
+          "term": "Why activations",
+          "fact": "Without them, a deep network is just one big linear function.",
+          "page": 3
+        },
+        {
+          "term": "ReLU",
+          "fact": "Returns the input if positive, otherwise 0. The default for hidden layers.",
+          "page": 3
+        },
+        {
+          "term": "Softmax",
+          "fact": "Turns a list of scores into probabilities that add up to 1. Used for more than two classes.",
+          "page": 3
+        },
+        {
+          "term": "Layers",
+          "fact": "Input has one node per feature, hidden layers learn combinations, output gives the prediction.",
+          "page": 4
+        },
+        {
+          "term": "Counting parameters",
+          "fact": "3 inputs into 4 neurons: 3 x 4 = 12 weights and 4 biases, so 16.",
+          "page": 4
+        },
+        {
+          "term": "Forward pass",
+          "fact": "Data flows from input to output to make a prediction. Nothing is learned yet.",
+          "page": 5
+        },
+        {
+          "term": "Loss",
+          "fact": "Mean squared error for regression, cross-entropy for classification.",
+          "page": 5
+        },
+        {
+          "term": "Backpropagation",
+          "fact": "Works backwards from the loss with the chain rule to find each weight's share of the error.",
+          "page": 6
+        },
+        {
+          "term": "Two steps",
+          "fact": "Backpropagation calculates the gradients. Gradient descent uses them to change the weights.",
+          "page": 6
+        },
+        {
+          "term": "Adam",
+          "fact": "Momentum plus RMSProp. A good default optimiser.",
+          "page": 7
+        },
+        {
+          "term": "SGD with momentum",
+          "fact": "Builds up speed in a steady direction. Often used for final tuning.",
+          "page": 7
+        },
+        {
+          "term": "Vanishing gradient",
+          "fact": "Gradients shrink on the way back, so early layers learn slowly or not at all.",
+          "page": 8
+        },
+        {
+          "term": "Fixes",
+          "fact": "ReLU, batch normalisation and residual connections.",
+          "page": 8
+        },
+        {
+          "term": "Dropout",
+          "fact": "Switches off random neurons in training, typically 0.2 to 0.5. Off for real predictions.",
+          "page": 9
+        }
+      ],
+      "questions": [
+        {
+          "question": "What is the difference between backpropagation and gradient descent?",
+          "answer": "Backpropagation calculates the gradients. Gradient descent uses them to change the weights.",
+          "page": 6
+        },
+        {
+          "question": "A layer has 5 inputs and 2 neurons. How many parameters does it have?",
+          "answer": "5 x 2 = 10 weights plus 2 biases, so 12.",
+          "page": 4
+        },
+        {
+          "question": "Why do the early layers of a deep sigmoid network learn so slowly?",
+          "answer": "The sigmoid's slope is at most 0.25, so the gradient shrinks at every layer on the way back.",
+          "page": 8
+        }
+      ],
+      "pages_read": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    }
   }
 }

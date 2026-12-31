@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS cards (
     due_at REAL NOT NULL, reviews INTEGER NOT NULL DEFAULT 0, last_knew INTEGER,
     UNIQUE (doc_id, front)
 );
+CREATE TABLE IF NOT EXISTS revision_sheets (doc_id TEXT PRIMARY KEY, sheet TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS explanations (
     id INTEGER PRIMARY KEY, at REAL NOT NULL, title TEXT NOT NULL, doc_id TEXT, topic TEXT
 );
@@ -253,11 +254,21 @@ class Database:
         with self.connect() as connection:
             connection.execute("DELETE FROM cards WHERE id = ?", (card_id,))
 
+    # --- Revision sheets --------------------------------------------------------------
+    def save_revision_sheet(self, doc_id: str, sheet: dict) -> None:
+        with self.connect() as connection:
+            connection.execute("INSERT OR REPLACE INTO revision_sheets VALUES (?, ?)",
+                               (doc_id, json.dumps(sheet)))
+
+    def revision_sheet(self, doc_id: str) -> dict | None:
+        found = self.rows("SELECT sheet FROM revision_sheets WHERE doc_id = ?", (doc_id,))
+        return json.loads(found[0]["sheet"]) if found else None
+
     # --- Removing a document -----------------------------------------------------------
     def forget_document(self, doc_id: str) -> None:
         """Delete everything recorded about one document. Exam scores stay as history."""
         with self.connect() as connection:
-            for table in ("cards", "topic_results", "question_pages", "explanations"):
+            for table in ("cards", "topic_results", "question_pages", "explanations", "revision_sheets"):
                 connection.execute(f"DELETE FROM {table} WHERE doc_id = ?", (doc_id,))
             connection.execute(
                 "DELETE FROM exams WHERE submitted_at IS NULL AND doc_ids LIKE ?",

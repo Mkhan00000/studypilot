@@ -61,6 +61,14 @@ h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
   line-height: 1.15; }
 .sp-stat span { color: var(--muted); font-size: 0.9rem; }
 
+/* Countdown */
+.sp-timer { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; }
+.sp-timer b { font-family: var(--heading); font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.sp-timer span { color: var(--muted); }
+.sp-timer button { font: inherit; font-size: 0.95rem; color: inherit; background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; padding: 0.35rem 1rem; }
+.sp-timer button:hover, .sp-timer button:focus-visible { border-color: var(--petrol); }
+
 /* Flashcard */
 .sp-scene { perspective: 1400px; }
 .sp-card { min-height: 270px; border-radius: 16px; border: 1px solid var(--line);

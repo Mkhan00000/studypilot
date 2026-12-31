@@ -52,8 +52,8 @@ def badge(label: str) -> str:
     return f'<font backColor="{MARK}">&nbsp;{safe(label)}&nbsp;</font>'
 
 
-def build(title: str, story: list[Flowable], margin: float = 18) -> bytes:
-    """A4 pages with a small footer."""
+def build(title: str, story: list[Flowable], margin: float = 18) -> tuple[bytes, int]:
+    """A4 pages with a small footer. Returns the file and how many pages it has."""
     _load_fonts()
 
     def footer(canvas, document) -> None:
@@ -69,7 +69,7 @@ def build(title: str, story: list[Flowable], margin: float = 18) -> bytes:
     )
     with _LOCK:
         template.build(story, onFirstPage=footer, onLaterPages=footer)
-    return buffer.getvalue()
+    return buffer.getvalue(), template.page
 
 
 def paragraph(text: str, look: ParagraphStyle) -> Paragraph:

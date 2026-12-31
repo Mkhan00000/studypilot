@@ -98,6 +98,7 @@ def summary(document: DocumentInfo) -> None:
             st.page_link("views/ask.py", label="Ask a question", icon=":material/chat:")
             st.page_link("views/exam.py", label="Take a mock exam", icon=":material/quiz:")
             st.page_link("views/flashcards.py", label="Study flashcards", icon=":material/style:")
+            st.page_link("views/revise.py", label="Revise in 10 minutes", icon=":material/timer:")
 
 
 @st.dialog("Delete this file?")

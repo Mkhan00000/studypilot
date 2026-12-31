@@ -16,6 +16,7 @@ pages = [
     st.Page("views/ask.py", title="Ask questions", icon=":material/chat:"),
     st.Page("views/exam.py", title="Mock exam", icon=":material/quiz:"),
     st.Page("views/flashcards.py", title="Flashcards", icon=":material/style:"),
+    st.Page("views/revise.py", title="Revise in 10 minutes", icon=":material/timer:"),
     st.Page("views/explain.py", title="Explain it simply", icon=":material/lightbulb:"),
     st.Page("views/dashboard.py", title="Dashboard", icon=":material/monitoring:"),
 ]

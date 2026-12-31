@@ -78,6 +78,42 @@ def scroll_to_top() -> None:
     )
 
 
+_TIMER = """
+<div class="sp-timer"><b role="timer">10:00</b><span></span><button type="button">Start</button></div>
+<script>
+(() => {
+  const box = [...document.querySelectorAll('.sp-timer')].pop();
+  if (!box || box.dataset.ready) return;
+  box.dataset.ready = 'yes';
+  const [clock, step, button] = box.children;
+  const total = 600, key = 'sp-timer-ends';  // in sessionStorage, so it survives a refresh
+  const plan = [[240, 'Read the page'], [60, 'Answer the questions without looking'],
+                [0, 'Look again at what you missed']];
+  const draw = () => {
+    const ends = Number(sessionStorage.getItem(key));
+    const left = ends ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : total;
+    clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const now = (plan.find(([from]) => left > from) || [0, 'Time is up. Well done!'])[1];
+    if (step.textContent !== now) step.textContent = now;
+    button.textContent = ends ? 'Reset' : 'Start';
+  };
+  button.addEventListener('click', () => {
+    if (sessionStorage.getItem(key)) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, Date.now() + total * 1000);
+    draw();
+  });
+  const clockwork = setInterval(() => (box.isConnected ? draw() : clearInterval(clockwork)), 500);
+  draw();
+})();
+</script>
+"""
+
+
+def timer() -> None:
+    """A 10-minute countdown that runs in the browser, so it never interrupts reading."""
+    st.html(_TIMER, unsafe_allow_javascript=True)
+
+
 def stats(items: list[tuple[object, str]]) -> None:
     cells = "".join(
         f'<div class="sp-stat"><b>{esc(value)}</b><span>{esc(label)}</span></div>'
@@ -87,7 +123,7 @@ def stats(items: list[tuple[object, str]]) -> None:
 
 
 def plural(count: float, word: str) -> str:
-    return f"{count:,g} {word}{'' if count == 1 else 's'}"
+    return f"{count:,.10g} {word}{'' if count == 1 else 's'}"
 
 
 @contextmanager

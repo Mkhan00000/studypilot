@@ -42,7 +42,7 @@ def exam_to_pdf(
             paragraph(f"{safe(question.explanation)} {badge(label_of(question.doc_id, question.page))}",
                       style(before=3)),
         ]
-    return build("Mock exam results", story)
+    return build("Mock exam results", story)[0]
 
 
 def _topics_to_revise(questions, results, label_of) -> list:
